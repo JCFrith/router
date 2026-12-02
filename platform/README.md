@@ -75,7 +75,7 @@ The first Owner for this build is `chase@413solution.com` (set by `supabase/migr
 ## Supabase settings this depends on
 
 - Authentication > Sign In / Providers > Allow new users to sign up: **off** (only admin-created accounts).
-- Authentication > URL Configuration > Redirect URLs: add `https://<production-domain>/reset.html`.
+- Authentication > URL Configuration > Redirect URLs: add `https://tools.413solution.com/reset.html` (production domain; 413-platform.vercel.app redirects there).
 - Email delivery: Supabase's built-in mailer is rate-limited and meant for testing. For reliable invite and recovery emails, configure custom SMTP.
 
 ## Adding a tool
