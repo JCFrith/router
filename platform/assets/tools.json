@@ -48,6 +48,15 @@
     "status": "live"
   },
   {
+    "id": "crm",
+    "name": "Outreach CRM",
+    "description": "Who we emailed and when, who answered, and what to do next.",
+    "icon": "📇",
+    "path": "/tools/crm.html",
+    "adminOnly": true,
+    "status": "live"
+  },
+  {
     "id": "next-tool",
     "name": "Next Tool",
     "description": "Placeholder showing where the next internal tool plugs in.",
