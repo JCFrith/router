@@ -9,7 +9,7 @@ const json = (status, body) => new Response(body === undefined ? null : JSON.str
 async function press(o = {}, times = 1) {
   const e = { id: 7, step: 1, subject: 'Hello', body: 'Hi <b>,\n\nPitch.', sent_on: null, contact_id: 3, ...o.email };
   const c = { id: 3, name: 'Pat', email: 'pat@shop.test', status: 'ok', status_note: null, unsub_token: 'tok', business_id: 1,
-    crm_businesses: { stage: 'new' }, crm_emails: [{ step: 1, sent_on: null, reply_kind: null }], ...o.contact };
+    crm_businesses: { stage: 'new', name: 'Shop' }, crm_emails: [{ step: 1, sent_on: null, reply_kind: null }], ...o.contact };
   const log = { sent: [], notes: 0 };
   global.fetch = async (url, opt = {}) => {
     url = String(url);
@@ -20,7 +20,8 @@ async function press(o = {}, times = 1) {
       if (!o.graph) log.sent.push({ url, auth: opt.headers.Authorization, ...body.message });
       return o.graph ? json(o.graph, { error: { message: 'Access is denied.' } }) : json(202);
     }
-    if (url.includes('crm_settings')) return json(200, [{ mailing_address: 'address' in o ? o.address : 'Co\nPO Box 1' }]);
+    if (url.includes('sent_on=not.is.null')) return json(200, (o.out || []).map((x, i) => ({ id: i + 100, reply_kind: null, crm_contacts: { crm_businesses: { name: 'Shop' } }, ...x })));
+    if (url.includes('crm_settings')) return json(200, [{ bounces_seen: o.bouncesSeen || 0, mailing_address: 'address' in o ? o.address : 'Co\nPO Box 1' }]);
     if (url.includes('crm_contacts')) return json(200, [c]);
     if (url.includes('crm_notes')) { log.notes++; return json(201, []); }
     if (opt.method === 'PATCH') {
@@ -70,7 +71,7 @@ test('refuses anything that must not go out', async () => {
     'already sent': { email: { sent_on: '2026-12-31' } },
     'answered': { contact: { crm_emails: [{ step: 1, sent_on: '2026-12-30', reply_kind: 'later' }] } },
     'out of order': { email: { step: 2 }, contact: { crm_emails: [{ step: 1, sent_on: null, reply_kind: null }] } },
-    'lead or deal': { contact: { crm_businesses: { stage: 'firm' } } },
+    'lead or deal': { contact: { crm_businesses: { stage: 'firm', name: 'Shop' } } },
     'no footer address': { address: null },
     'no text': { email: { body: ' ' } },
     'text changed since it was read': { seen: { body: 'Older words' } },
@@ -111,4 +112,31 @@ test('does nothing until Microsoft is set up', async () => {
   assert.equal(res[0].statusCode, 503);
   assert.equal(log.sent.length, 0);
   assert.equal(e.sent_on, null);
+});
+
+test('keeps to the daily limit and pauses when emails bounce', async () => {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  const ago = n => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
+  const on = (n, day, x) => Array.from({ length: n }, () => ({ sent_on: day, ...x }));
+  const bounce = { reply_kind: 'bounced' }, testCo = { crm_contacts: { crm_businesses: { name: '413 (test)' } } };
+  const cases = [
+    ['week 1, fifth', 200, { out: on(4, today) }],
+    ['week 1, sixth', 409, { out: on(5, today) }, /already sent 5 emails today/],
+    ['week 2, eighth', 200, { out: [...on(7, today), ...on(1, ago(7))] }],
+    ['week 2, ninth', 409, { out: [...on(8, today), ...on(1, ago(7))] }, /already sent 8/],
+    ['week 4, tenth', 200, { out: [...on(9, today), ...on(1, ago(21))] }],
+    ['week 4, eleventh', 409, { out: [...on(10, today), ...on(1, ago(21))] }, /already sent 10/],
+    ['test company does not count', 200, { out: on(9, today, testCo) }],
+    ['test company is never held back', 200, { out: on(9, today, bounce), contact: { crm_businesses: { stage: 'new', name: '413 (test)' } } }],
+    ['one bounce', 200, { out: [...on(9, ago(2)), ...on(1, ago(1), bounce)] }],
+    ['two bounces', 409, { out: [...on(9, ago(3)), ...on(2, ago(1), bounce)] }, /paused\. 2 of your last 11/],
+    ['two bounces, looked into', 200, { out: [...on(9, ago(3)), ...on(2, ago(1), bounce)], bouncesSeen: 2 }],
+    ['old bounces', 200, { out: [...on(2, ago(40), bounce), ...on(20, ago(2))] }],
+  ];
+  for (const [name, status, o, why] of cases) {
+    const { log, res } = await press(o);
+    assert.equal(res[0].statusCode, status, name);
+    assert.equal(log.sent.length, status === 200 ? 1 : 0, name);
+    if (why) assert.match(res[0].body.error, why, name);
+  }
 });
