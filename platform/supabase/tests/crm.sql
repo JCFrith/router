@@ -71,7 +71,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated","app_metadata":{"role":"user"}}', true);
 do $$ begin
   assert (select count(*) from crm_businesses) + (select count(*) from crm_contacts) + (select count(*) from crm_emails)
-       + (select count(*) from crm_notes) + (select count(*) from crm_do_not_email) = 0, 'user reads nothing';
+       + (select count(*) from crm_notes) + (select count(*) from crm_do_not_email) + (select count(*) from crm_settings) = 0, 'user reads nothing';
   begin insert into crm_businesses (name) values ('Zz Nope'); raise 'user could add a business';
   exception when insufficient_privilege then null; end;
   begin perform crm_sync('[]'); raise 'user could call crm_sync';
@@ -85,6 +85,9 @@ do $$ declare n int; begin
   delete from crm_businesses where name in ('Zz Shop', 'Zz Warm Co');
   get diagnostics n = row_count;
   assert n = 1, 'only the never-emailed business can be removed';
+  update crm_settings set mailing_address = 'PO Box 1';
+  get diagnostics n = row_count;
+  assert n = 1, 'admin sets the mailing address';
 end $$;
 
 set local role anon;
