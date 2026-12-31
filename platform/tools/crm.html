@@ -263,7 +263,8 @@ function emails(){
         table(['Planned','Business','To','Email','Subject','Status'],weeks[k].sort(function(a,b){return (a.planned_on||'')<(b.planned_on||'')?-1:1;}).map(function(e){var c=by(e.contact_id,D.c);return line(e,[esc(fmt(e.planned_on,1))||'<span class="muted">None</span>',pill(c.status,STATUS[c.status])]);}).join(''));}).join('')||'<div class="card empty">Nothing is waiting to go out.</div>')+'</section>');
 }
 
-function outlook(c,d){return 'https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(c.email)+'&subject='+encodeURIComponent(d.subject||'')+'&body='+encodeURIComponent(d.body||'');}
+// login_hint opens the 413 mailbox even when the browser is signed in to another Microsoft account.
+function outlook(c,d){return 'https://outlook.office.com/mail/deeplink/compose?login_hint=chase%40413solution.com&to='+encodeURIComponent(c.email)+'&subject='+encodeURIComponent(d.subject||'')+'&body='+encodeURIComponent(d.body||'');}
 function emailCard(c,e,last){
   if(e.sent_on)return '<div class="em"><b>Email '+e.step+'</b> sent '+esc(fmt(e.sent_on,1))+(e.subject?'<div class="muted small">'+esc(e.subject)+'</div>':'')+(e.body?'<details><summary>Read it</summary><pre>'+esc(e.body)+'</pre></details>':'')+
     (e.reply_kind?'<div class="answer"><b>'+esc(REPLY[e.reply_kind][0])+'</b>, '+esc(fmt(e.reply_on))+(e.reply_note?'<br>'+esc(e.reply_note):'')+'</div>':'')+
