@@ -3,7 +3,7 @@
 <script src="/assets/auth.js"></script>
 <title>Outreach CRM · 413 Solution Tools</title>
 <style>
-/* Hallmark · v2.0.0 · genre: modern-minimal · theme: brand · shape: app screen · redesign: full · signature: the three-slot email record */
+/* Hallmark · v2.0.0 · genre: modern-minimal · theme: brand · shape: app screen · redesign: full · signature: the five-slot email record */
 /* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: E, the review list ran 48 emails deep; now one email at a time with the decision in a fixed place */
 :root{
   --font:'Inter',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
@@ -126,7 +126,7 @@ th{font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
 .rec .b tr:not(:last-child) td{border-bottom:0;padding-bottom:0}
 .rec .grp th{padding:24px 0 8px;font-size:15px;font-weight:600;color:var(--c-text)}
 .rec .grp .num{color:var(--c-muted);font-weight:400;margin-left:4px}
-.rec .c-b{width:264px}.rec .c-s{width:84px}.rec .c-w{width:208px}
+.rec .c-b{width:224px}.rec .c-s{width:76px}.rec .c-w{width:176px}
 .rec .who b{font-weight:500}
 .rec .off{color:var(--c-muted)}
 .slot{display:inline-flex;vertical-align:top;align-items:center;justify-content:center;min-width:64px;height:24px;margin:-2px 0;padding:0 8px;border-radius:4px;font-size:13px;line-height:16px;white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--c-ground)}
@@ -162,6 +162,11 @@ th{font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
 .env .subj{font-weight:600}
 .text{font-size:16px;line-height:26px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:64ch;text-wrap:pretty}
 .text .sig{color:var(--c-muted);font-size:14px;line-height:20px;display:block}
+.then{margin-top:32px;padding-top:20px;border-top:1px solid var(--c-line)}
+.then article{margin-top:20px}
+.then h4{margin:0 0 4px;font-size:15px;line-height:24px;font-weight:600}
+.then .muted{font-size:13px}
+.then .text{font-size:15px;line-height:24px}
 .rail{font-size:14px;line-height:20px}
 .rail h3{font-size:13px;font-weight:500;color:var(--c-muted);margin-bottom:4px}
 .rail>*+*{margin-top:20px}
@@ -170,6 +175,31 @@ th{font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
 .back{display:inline-flex;align-items:center;gap:4px;font-size:14px;min-height:36px;text-decoration:none}
 .queue .back{display:none}
 .sec-s{margin-top:12px}
+
+/* Calendar: one line per email, one column per weekday */
+.cal-h{margin-top:24px}
+.cal-h .bar h2{min-width:152px;text-align:center}
+.warn{background:var(--c-warn-bg);color:var(--c-warn-ink);border-radius:8px;padding:12px 16px;font-size:14px;line-height:20px;margin-bottom:12px}
+.warn .link{color:inherit}
+.cal i,.m i{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;font-style:normal;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;flex:none;background:var(--c-bg);box-shadow:inset 0 0 0 1px var(--c-line-2);color:var(--c-muted)}
+.cal .sent i,.m.sent i{background:var(--c-primary);color:var(--c-on);box-shadow:none}
+.cal .ok i,.m.ok i{box-shadow:inset 0 0 0 1px var(--c-primary);color:var(--c-link)}
+.cal .review i,.m.review i{background:var(--c-warn-bg);color:var(--c-warn-ink);box-shadow:none}
+.cal .late i,.m.late i{background:var(--c-no-bg);color:var(--c-danger);box-shadow:none}
+.cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--c-line);border-left:1px solid var(--c-line)}
+.cal.wide{grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal section{min-width:0;min-height:96px;padding:8px 4px;border-right:1px solid var(--c-line);border-bottom:1px solid var(--c-line)}
+.cal h3{display:flex;gap:4px;align-items:baseline;padding:0 4px 4px;font-size:13px;line-height:20px;font-weight:400;color:var(--c-muted)}
+.cal h3 b{color:var(--c-text)}
+.cal h3 .num{margin-left:auto}
+.cal .now-d{box-shadow:inset 0 2px 0 var(--c-primary)}
+.cal .out{background:var(--c-ground)}
+.cal ul{list-style:none;margin:0;padding:0}
+.cal a{display:flex;gap:8px;align-items:center;padding:2px 4px;min-height:24px;border-radius:4px;color:var(--c-muted);text-decoration:none;font-size:13px;line-height:20px}
+.cal a:focus-visible{outline-offset:-2px}
+.cal a>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cal a b{font-weight:500;color:var(--c-text)}
+.cal em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* One business */
 .biz-h{display:flex;gap:8px 16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
@@ -184,15 +214,32 @@ th{font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
 .person{padding:24px 0;border-top:1px solid var(--c-line)}
 .person .top{display:flex;gap:8px 12px;align-items:flex-start;justify-content:space-between}
 .person h2{font-size:16px}
-.trk{display:flex;gap:4px;margin:12px 0 0;padding:0;list-style:none}
-.trk li{font-size:13px;color:var(--c-muted);display:grid;gap:4px}
-.trk .slot{min-width:80px;margin:0}
-.em{margin-top:16px;padding-left:16px;border-left:2px solid var(--c-ground-2);font-size:14px}
-.em .acts{margin-top:8px;gap:8px 16px}
+.facts{display:grid;grid-template-columns:3fr 5fr 5fr 5fr;gap:0 32px;margin:20px 0 0;padding:16px 0;border-top:1px solid var(--c-line);border-bottom:1px solid var(--c-line)}
+.facts dt{font-size:13px;line-height:20px;color:var(--c-muted)}
+.facts dd{margin:0}
+.facts dd>b{display:block;font-size:18px;line-height:28px;overflow-wrap:break-word}
+.facts dd>b.muted{font-weight:400}
+.facts dd>span{display:block;font-size:13px;line-height:20px;color:var(--c-muted);margin-top:4px}
+.stt{display:grid;grid-template-columns:24px minmax(0,1fr) 96px;gap:12px;align-items:center;font-size:15px;line-height:24px}
+.stt .meter{margin:0}
+.stt .num{text-align:right}
+.src{margin-top:4px}
+.seq{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--c-line)}
+.seq li{border-bottom:1px solid var(--c-line);font-size:14px}
+.seq summary,.seq .nil{display:grid;grid-template-columns:24px 96px minmax(0,1fr) 16px;gap:12px;align-items:center;min-height:44px;padding:4px 0;color:var(--c-text);font-weight:400;list-style:none}
+.seq summary::-webkit-details-marker{display:none}
+.seq .slot{min-width:24px;padding:0;margin:0}
+.seq .nil{color:var(--c-muted);grid-template-columns:24px 1fr}
+.seq .on{color:var(--c-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.seq .subj{font-weight:500}
+.seq .ic{color:var(--c-muted);transition:transform .15s var(--ease)}
+.seq [open]>summary .ic{transform:rotate(90deg)}
+.em{padding:4px 0 20px 36px}
+.em .acts{margin-top:16px;gap:8px 16px}
+.em pre{font:inherit;font-size:15px;line-height:24px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-width:64ch}
 .foot{margin-top:16px;gap:8px 16px}
-.em pre{font:inherit;font-size:15px;line-height:24px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;max-width:64ch}
 summary{cursor:pointer;color:var(--c-link);font-size:14px;font-weight:500;padding:4px 0}
-.answer{margin-top:8px}
+.answer{margin-bottom:12px}
 .side{background:var(--c-ground);border-radius:12px;padding:0 20px}
 .side>*{padding:20px 0}
 .side>*+*{border-top:1px solid var(--c-line)}
@@ -223,7 +270,9 @@ dialog .acts{justify-content:flex-end;margin-top:20px}
 @media (hover:hover) and (pointer:fine){
   .tabs a:hover{color:var(--c-text)}
   .funnel button:not([aria-pressed=true]):hover{background:var(--c-ground-2)}
-  .todo:hover,.ql a:not([aria-current]):hover{background:var(--c-ground)}
+  .todo:hover,.ql a:not([aria-current]):hover,.cal a:hover{background:var(--c-ground)}
+  .cal .out a:hover{background:var(--c-ground-2)}
+  .seq summary:hover .subj{color:var(--c-link)}
   .rec .b:hover>tr>*{background:var(--c-ground)}
   .rec tbody th a:hover,.rbar h2 a:hover{text-decoration:underline}
   .steps button:not([aria-pressed=true]):hover{border-color:var(--c-f2);color:var(--c-text)}
@@ -231,6 +280,7 @@ dialog .acts{justify-content:flex-end;margin-top:20px}
 @media (max-width:1080px){
   .rbody{grid-template-columns:minmax(0,1fr)}
   .now{grid-template-columns:minmax(0,1fr)}
+  .facts{grid-template-columns:1fr 1fr;gap:20px 32px}
   .week{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.week>div+div{border-top:0}
   .two{grid-template-columns:minmax(0,1fr)}
 }
@@ -258,12 +308,11 @@ dialog .acts{justify-content:flex-end;margin-top:20px}
   .rec,.rec tbody,.log,.log tbody{display:block}
   .rec thead,.log thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .rec .b{display:block;border-bottom:1px solid var(--c-line);padding:12px 0}
-  .rec tr{display:grid;grid-template-columns:repeat(3,auto) minmax(0,1fr);gap:8px 4px;align-items:center}
+  .rec tr{display:grid;grid-template-columns:repeat(5,64px);gap:8px 4px;align-items:center}
   .rec tr+tr{margin-top:12px}
   .rec tbody th,.rec td,.rec .b tr:not(:last-child) td{padding:0;border:0}
-  .rec tbody th,.rec .who{grid-column:1/-1}
+  .rec tbody th,.rec .who,.rec .stand{grid-column:1/-1}
   .rec .grp tr{display:block}.rec .grp th{padding:20px 0 0}
-  .rec .stand{margin-left:8px}
   .log tr{display:grid;grid-template-columns:88px minmax(0,1fr);gap:0 12px;padding:12px 0;border-bottom:1px solid var(--c-line)}
   .log td{padding:0;border:0;grid-column:2}
   .log td:first-child{grid-column:1;grid-row:1/6}
@@ -285,9 +334,21 @@ dialog .acts{justify-content:flex-end;margin-top:20px}
   .queue.picked~*{display:none}
   .steps button{font-size:13px;line-height:16px;min-height:60px;padding-right:0;vertical-align:top;display:flex}
   .biz-h h1{font-size:24px;line-height:32px}
-  .trk{flex-wrap:wrap}
+  .tabs{padding:0 8px}
+  .tabs a{padding:0 8px}
+  .em{padding-left:0}
+  /* Calendar as a list: a heading per day, a full line per email */
+  .cal,.cal.wide{display:block;border:0}
+  .cal section{border:0;border-top:1px solid var(--c-line);padding:12px 0;min-height:0}
+  .cal .none,.cal .out{display:none}
+  .cal h3{padding:0 0 4px;font-size:15px}
+  .cal a{min-height:44px;padding:4px 0;font-size:14px;gap:12px}
+  .cal a>span{white-space:normal;flex:1}
+  .cal a b{display:block}
+  .cal em{position:static;width:auto;height:auto;clip-path:none;font-style:normal;font-size:13px;white-space:nowrap}
   .picked-toast #toast{bottom:92px}
 }
+@media (max-width:560px){.facts{grid-template-columns:minmax(0,1fr)}.seq summary{grid-template-columns:24px minmax(0,1fr) 16px;gap:0 12px;padding:8px 0}.seq .slot{grid-row:1/3}.seq .on,.seq .subj{grid-column:2}.seq .ic{grid-column:3;grid-row:1/3}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{transition-duration:.01ms!important}.btn:active,.icon-btn:active{transform:none}}
 </style></head>
 <body data-tool="crm">
@@ -298,9 +359,9 @@ dialog .acts{justify-content:flex-end;margin-top:20px}
 <script>
 (function(){
 'use strict';
-var esc, sb, D={b:[],c:[],e:[]}, notes=[], F={stage:'',q:'',run:''};
+var esc, sb, D={b:[],c:[],e:[],s:{}}, notes=[], F={stage:'',q:'',run:''};
 // Limits and timing come from the outreach Playbook.
-var FIRST_PER_WEEK=10, TOTAL_PER_WEEK=30, GAP_DAYS=6, MAX_EMAILS=3, AGENT='Outreach agent';
+var FIRST_PER_WEEK=10, TOTAL_PER_WEEK=50, GAP_DAYS=7, STEPS=[1,2,3,4,5], MAX_EMAILS=STEPS.length;
 var STAGES=[
   {k:'new',t:'Not emailed yet',d:'Waiting to go out',next:'Moves to Cold email by itself when you log the first email.'},
   {k:'emailed',t:'Cold email',d:'Sent, no answer yet',next:'Moves to Soft lead by itself when you log an answer that is not a no.'},
@@ -317,7 +378,10 @@ function day(s){return new Date(s+'T12:00:00');}
 function today(){return iso(new Date());}
 function plus(s,n){var d=day(s);d.setDate(d.getDate()+n);return iso(d);}
 function monday(s){return plus(s,-((day(s).getDay()+6)%7));}
-function fmt(s,wd){if(!s)return '';var d=day(s.slice(0,10)),o={month:'short',day:'numeric'};if(wd)o.weekday='short';if(Math.abs(d-new Date())>180*864e5)o.year='numeric';return d.toLocaleDateString('en-US',o);}
+// Weekdays counted 0, 1, 2 and on from a Monday, so dates can move without landing on a weekend.
+function wd(s){var n=Math.round((day(s)-day('2001-01-01'))/864e5);return Math.floor(n/7)*5+Math.min(n%7,4);}
+function wday(i){return plus('2001-01-01',Math.floor(i/5)*7+i%5);}
+function fmt(s,dow){if(!s)return '';var d=day(s.slice(0,10)),o={month:'short',day:'numeric'};if(dow)o.weekday='short';if(Math.abs(d-new Date())>180*864e5)o.year='numeric';return d.toLocaleDateString('en-US',o);}
 function num(n){return Number(n).toLocaleString('en-US');}
 function pl(n,w){return n+' '+(n===1?w:w==='person'?'people':w==='business'?'businesses':w+'s');}
 function by(id,list){return list.filter(function(x){return x.id===Number(id);})[0];}
@@ -335,14 +399,20 @@ async function db(q){var r=await q;if(r.error){var m=r.error.message||'';
 /* ---------- data ---------- */
 async function load(){
   // shortcut: Supabase returns at most 1,000 rows per table, page the reads before any table gets there
-  var r=await Promise.all([db(sb.from('crm_businesses').select('*').order('name')),db(sb.from('crm_contacts').select('*').order('id')),db(sb.from('crm_emails').select('*').order('step'))]);
-  D={b:r[0],c:r[1],e:r[2]};
+  var r=await Promise.all([db(sb.from('crm_businesses').select('*').order('name')),db(sb.from('crm_contacts').select('*').order('id')),db(sb.from('crm_emails').select('*').order('step')),db(sb.from('crm_settings').select('*'))]);
+  D={b:r[0],c:r[1],e:r[2],s:r[3][0]||{}};
 }
-function people(b){return D.c.filter(function(c){return c.business_id===b.id;});}
+// In the order they get emailed.
+function people(b){function k(c){var e=mails(c)[0];return (c.status==='stopped'?'2':'1')+(e&&(e.sent_on||e.planned_on)||'9');}
+  return D.c.filter(function(c){return c.business_id===b.id;}).sort(function(x,y){return k(x)<k(y)?-1:k(x)>k(y)?1:x.id-y.id;});}
 function mails(c){return D.e.filter(function(e){return e.contact_id===c.id;});}
 function bizOf(c){return by(c.business_id,D.b);}
 function sentTo(c){return mails(c).filter(function(e){return e.sent_on;});}
 function draftFor(c){return mails(c).filter(function(e){return !e.sent_on;})[0];}
+// The email as it goes out: the stored text with the mailing address under the website line.
+function full(e){var t=e.body||'',a=D.s.mailing_address,u='\nwww.413solution.com';
+  return !a||t.indexOf(a)>-1?t:t.indexOf(u)>-1?t.replace(u,function(){return u+'\n'+a;}):t+'\n\n'+a;}
+function answered(c){return mails(c).some(function(e){return e.reply_kind;});}
 function reached(b){return RANK[b.stage==='closed'?b.closed_from:b.stage]||0;}
 function open(b){return b.stage==='new'||b.stage==='emailed';}
 
@@ -382,10 +452,10 @@ function when(on){return !on?'No date yet':on===today()?'Today':on<today()?'Late
 function shell(tab,body){
   function a(id,t,n){return '<a href="#'+id+'"'+(tab===id?' aria-current="page"':'')+'>'+t+(n?' <span class="num">'+n+'</span>':'')+'</a>';}
   return '<div class="head">'+(tab?'<h1>Outreach CRM</h1>':'<div class="t">Outreach CRM</div>')+
-    '<nav class="tabs" aria-label="CRM">'+a('pipeline','Pipeline')+a('review','Review',toReview().length)+a('send','Send',toSend().length)+a('emails','Sent')+'</nav>'+
+    '<nav class="tabs" aria-label="CRM">'+a('pipeline','Pipeline')+a('calendar','Calendar')+a('review','Review',toReview().length)+a('send','Send',toSend().filter(function(n){return n.on&&n.on<=today();}).length)+a('emails','Sent')+'</nav>'+
     '<div class="acts"><button type="button" class="btn secondary" data-act="addBiz"><span>Add <span class="xs">a </span>business</span></button><button type="button" class="btn secondary" data-act="log"><span>Log <span class="xs">a sent </span>email</span></button></div></div>'+body;
 }
-// One slot per email in the three-email sequence: sent, planned, written, or nothing yet.
+// One slot per email in the sequence: sent, planned, written, or nothing yet.
 function slot(c,n){
   var e=mails(c).filter(function(x){return x.step===n;})[0];
   return !e?'<span class="slot"><span class="sr">Not written</span></span>':
@@ -416,7 +486,7 @@ function pipeline(){
       '<span class="w'+(g?' f-'+s.k:'')+'" style="transform:scaleX('+(set.length?g/set.length:0)+')"></span></button>';
   }).join('');
   var rv=toReview(),rows=[],days={};
-  if(rv.length)rows.push(todo('review','Now',0,pl(rv.length,'email')+' need'+(rv.length===1?'s':'')+' your OK','Read each one, then OK it, hold it or turn it down','Review'));
+  if(rv.length)rows.push(todo('review','Now',0,pl(rv.length,'person')+' need'+(rv.length===1?'s':'')+' your OK','One OK covers all of that person’s emails','Review'));
   D.b.forEach(function(b){if(open(b)||b.stage==='won'||b.stage==='closed')return;var n=businessNext(b);rows.push([n.on||'9',todo('b/'+b.id,n.on?when(n.on):'No date',n.on&&n.on<today(),n.text,b.name)]);});
   toSend().forEach(function(n){var k=n.on||'9';(days[k]=days[k]||[]).push(n);});
   Object.keys(days).forEach(function(k){var l=days[k],on=k==='9'?null:k;rows.push([k,todo('send/'+l[0].c.id,when(on),on&&on<today(),'Send '+pl(l.length,'email'),l.map(function(n){return bizOf(n.c).name;}).filter(function(x,i,a){return a.indexOf(x)===i;}).join(', '))]);});
@@ -443,12 +513,12 @@ function bizList(){
   function rank(b){return b.stage==='closed'?-1:RANK[b.stage];}
   l.sort(function(a,b){return rank(b)-rank(a)||a.name.localeCompare(b.name);});
   if(!l.length)return '<div class="empty"><p>'+(q?'No business or person matches “'+esc(F.q.trim())+'”':'No businesses here yet')+'</p>'+(q?'':btn('addBiz','','Add a business'))+'</div>';
-  return '<table class="rec"><thead><tr><th scope="col" class="c-b">Business</th><th scope="col">Person or department</th>'+[1,2,3].map(function(n){return '<th scope="col" class="c-s">Email '+n+'</th>';}).join('')+'<th scope="col" class="c-w">Where it stands</th></tr></thead>'+
+  return '<table class="rec"><thead><tr><th scope="col" class="c-b">Business</th><th scope="col">Person or department</th>'+STEPS.map(function(n){return '<th scope="col" class="c-s">Email '+n+'</th>';}).join('')+'<th scope="col" class="c-w">Where it stands</th></tr></thead>'+
     l.map(function(b){
-      var ps=people(b),g=!F.stage&&b.stage!==stage?'<tbody class="grp"><tr><th scope="rowgroup" colspan="6">'+esc(stageName(b.stage))+' <span class="num">'+l.filter(function(x){return x.stage===b.stage;}).length+'</span></th></tr></tbody>':'';stage=b.stage;
+      var ps=people(b),g=!F.stage&&b.stage!==stage?'<tbody class="grp"><tr><th scope="rowgroup" colspan="'+(STEPS.length+3)+'">'+esc(stageName(b.stage))+' <span class="num">'+l.filter(function(x){return x.stage===b.stage;}).length+'</span></th></tr></tbody>':'';stage=b.stage;
       var name='<th scope="rowgroup" rowspan="'+Math.max(1,ps.length)+'"><a href="#b/'+b.id+'">'+esc(b.name)+'</a><span class="muted">'+places(b)+'</span></th>';
-      return g+'<tbody class="b" data-go="b/'+b.id+'">'+(ps.map(function(c,i){return '<tr>'+(i?'':name)+'<td class="who'+(c.status==='stopped'?' off':'')+'"><b>'+esc(c.name)+'</b>'+(c.title?'<br><span class="muted">'+esc(c.title)+'</span>':'')+'</td>'+[1,2,3].map(function(n){return '<td class="s">'+slot(c,n)+'</td>';}).join('')+'<td class="stand">'+standing(c)+'</td></tr>';}).join('')||
-        '<tr>'+name+'<td colspan="5" class="who off">No people or departments yet</td></tr>')+'</tbody>';}).join('')+'</table>';
+      return g+'<tbody class="b" data-go="b/'+b.id+'">'+(ps.map(function(c,i){return '<tr>'+(i?'':name)+'<td class="who'+(c.status==='stopped'?' off':'')+'"><b>'+esc(c.name)+'</b>'+(c.title?'<br><span class="muted">'+esc(c.title)+'</span>':'')+'</td>'+STEPS.map(function(n){return '<td class="s">'+slot(c,n)+'</td>';}).join('')+'<td class="stand">'+standing(c)+'</td></tr>';}).join('')||
+        '<tr>'+name+'<td colspan="'+(STEPS.length+2)+'" class="who off">No people or departments yet</td></tr>')+'</tbody>';}).join('')+'</table>';
 }
 
 // Review and Send share one screen: the list on the left, one email on the right.
@@ -457,7 +527,7 @@ function queue(tab,l,id,group,acts,rail,top,empty){
   var at=l.findIndex(function(c){return c.id===id;}),picked=at>-1,last;
   if(!picked)at=id?Math.min(F.at||0,l.length-1):0;
   F.at=at;
-  var c=l[at],b=bizOf(c),d=draftFor(c),cut=d&&d.body?d.body.indexOf('\nRespectfully'):-1;
+  var c=l[at],b=bizOf(c),d=draftFor(c),t=d?full(d):'',cut=t.indexOf('\nRespectfully');
   if(id&&!picked)history.replaceState(null,'','#'+tab+'/'+c.id);
   function step(n,k,label){return l[n]?'<a class="icon-btn" id="'+k+'" href="#'+tab+'/'+l[n].id+'" aria-label="'+label+'">'+chev(k==='qprev')+'</a>':'<span class="icon-btn" id="'+k+'" aria-disabled="true">'+chev(k==='qprev')+'</span>';}
   return shell(tab,'<div class="queue'+(id?' picked':'')+'"><nav class="ql" data-tab="'+tab+'" aria-label="'+(tab==='send'?'Emails ready to send':'Emails waiting for your OK')+'">'+(top||'')+
@@ -467,16 +537,24 @@ function queue(tab,l,id,group,acts,rail,top,empty){
       '<div class="name"><h2 id="rh" tabindex="-1"><a href="#b/'+b.id+'">'+esc(b.name)+'</a></h2><span class="muted small">'+places(b)+'</span></div>'+
       '<div class="pos"><span class="num">'+(at+1)+' of '+l.length+'</span>'+step(at-1,'qprev','Previous email')+step(at+1,'qnext','Next email')+'</div><div class="acts">'+acts(c,d)+'</div></div>'+
     '<div class="rbody" tabindex="0" role="region" aria-label="Email to '+esc(c.name)+'"><div><dl class="env"><dt>To</dt><dd>'+esc(c.name)+(c.title?', '+esc(c.title):'')+'<br><span class="muted mail">'+esc(c.email)+'</span></dd>'+
-      (d?'<dt>Subject</dt><dd class="subj">'+esc(d.subject||'No subject')+'</dd>':'')+'</dl>'+
-      (d&&d.body?'<div class="text">'+esc(cut>-1?d.body.slice(0,cut).trimEnd():d.body)+(cut>-1?'\n\n<span class="sig">'+esc(d.body.slice(cut).trim())+'</span>':'')+'</div>':'<p class="muted">Email '+(d?d.step:sentTo(c).length+1)+' is not written yet</p>')+'</div>'+
+      (d&&d.planned_on?'<dt>Send on</dt><dd>'+esc(fmt(d.planned_on,1))+(d.step>1?', email '+d.step+' of '+MAX_EMAILS:'')+'</dd>':'')+(d?'<dt>Subject</dt><dd class="subj">'+esc(d.subject||'No subject')+'</dd>':'')+'</dl>'+
+      (t?'<div class="text">'+esc(cut>-1?t.slice(0,cut).trimEnd():t)+(cut>-1?'\n\n<span class="sig">'+esc(t.slice(cut).trim())+'</span>':'')+'</div>'+then(c,d):'<p class="muted">Email '+(d?d.step:sentTo(c).length+1)+' is not written yet</p>')+'</div>'+
     '<aside class="rail" aria-label="About this contact">'+(c.status_note?'<p><b>'+esc(c.status_note)+'</b></p>':'')+rail(c,d,b)+
       (people(b).length>1?'<div><h3>Also at '+esc(b.name)+'</h3>'+people(b).filter(function(x){return x.id!==c.id;}).map(function(x){return '<p class="also">'+esc(x.name)+' '+standing(x)+(x.status_note?'<br><span class="muted">'+esc(x.status_note)+'</span>':'')+'</p>';}).join('')+'</div>':'')+
       (b.about?'<div><h3>Why them</h3><p>'+esc(b.about)+'</p></div>':'')+(c.notes?'<div><h3>Research notes</h3><p>'+esc(c.notes)+'</p></div>':'')+'</aside></div></section></div>');
 }
+// The rest of this person's drafts, so one read and one OK covers them all.
+function then(c,d){
+  var l=mails(c).filter(function(e){return !e.sent_on&&e.step>d.step;});
+  return l.length?'<section class="then"><h3>If nobody answers</h3>'+l.map(function(e){return '<article><p class="muted">Email '+e.step+(e.planned_on?', '+esc(fmt(e.planned_on,1)):'')+'</p><h4>'+esc(e.subject||'No subject')+'</h4><div class="text">'+esc((e.body||'').split('\nRespectfully')[0].trim())+'</div>'+link('edit',e.id,'Change')+'</article>';}).join('')+'</section>':'';
+}
+// No mailing address, no send button: US law requires one in every cold email.
+function opener(c,d,cls){return !D.s.mailing_address?btn('address','','Add a mailing address',cls):'<a class="btn '+cls+'" data-act="opened" data-id="'+c.id+'" target="_blank" rel="noopener noreferrer" href="'+esc(outlook(c,d))+'">Open in Outlook</a>';}
+function addressNote(){return D.s.mailing_address?'Mailing address on every email: '+esc(D.s.mailing_address)+'<br>'+link('address','','Change it'):'<b>Add a mailing address before you send.</b> US law requires one in every cold email. Use a PO box or a private mailbox, not your home.<br>'+link('address','','Add it');}
 function review(id){
-  return queue('review',toReview(),id,function(c){var d=draftFor(c);return d&&d.planned_on?'Planned for '+esc(fmt(d.planned_on,1)):esc(c.run||'No run');},
+  return queue('review',toReview(),id,function(c){var d=draftFor(c);return d&&d.planned_on?'Week of '+esc(fmt(monday(d.planned_on))):'No date yet';},
     function(c){return btn('ok',c.id,'OK to email','')+btn('hold',c.id,'Hold')+btn('reject',c.id,'Do not email','danger');},
-    function(c,d){return '<div class="quiet">'+(d?link('edit',d.id,'Change the wording'):'')+source(c,'Where the contact came from')+'</div>';},'<p class="plan">An OK sends nothing. It moves the email to Send.</p>',
+    function(c,d){return '<div class="quiet">'+(d?link('edit',d.id,'Change the wording'):'')+source(c,'Where the contact came from')+'</div>';},'<p class="plan">An OK sends nothing. It covers all of that person’s emails and moves them to Send.</p>',
     '<p>No emails are waiting for your OK</p>'+(toSend().length?'<a class="btn" href="#send">Go to Send</a>':btn('addBiz','','Add a business')));
 }
 function send(id){
@@ -488,11 +566,37 @@ function send(id){
     function(c,d){
       if(!d||!d.body)return btn('logTo',c.id,'Log email '+(d?d.step:sentTo(c).length+1)+' as sent','');
       var opened=F.opened===c.id,cls=opened?'secondary':'';
-      return (d.step===1?'<a class="btn '+cls+'" data-act="opened" data-id="'+c.id+'" target="_blank" rel="noopener noreferrer" href="'+esc(outlook(c,d))+'">Open in Outlook</a>':btn('copy',d.id,'Copy text',cls))+btn('sent',d.id,'I sent it',opened?'':'secondary');},
-    function(c,d){return (d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. Send it as a reply to the one you sent '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
-      '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+(d.step===1?link('copy',d.id,'Copy text'):''):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
-    '<div class="plan"><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week<br>'+btn('plan','','Plan send dates')+'</div>',
+      return opener(c,d,cls)+btn('sent',d.id,'I sent it',opened?'':'secondary');},
+    function(c,d){return (d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
+      '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+link('copy',d.id,'Copy text'):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
+    '<div class="plan"><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div><div class="plan">'+addressNote()+'</div>',
     '<p>No emails are ready to send. OK them on Review first.</p>'+(toReview().length?'<a class="btn" href="#review">Go to Review</a>':''));
+}
+
+// Everyone who gets an email, by day. Weekends only show when something is on one.
+var MARK={sent:'Sent',ok:'OK to send',review:'Needs your OK',late:'Late',hold:'On hold',address:'No email address'};
+function calendar(ym){
+  var l=[],n=today();
+  D.e.forEach(function(e){var c=by(e.contact_id,D.c),b=bizOf(c),on=e.sent_on||e.planned_on;
+    if(!on||!e.sent_on&&(c.status==='stopped'||!open(b)||answered(c)))return;
+    l.push({e:e,c:c,b:b,on:on,k:e.sent_on?'sent':c.status==='hold'?'hold':!c.email?'address':on<n?'late':c.status});});
+  l.sort(function(x,y){return x.on<y.on?-1:x.on>y.on?1:x.e.step-y.e.step||x.b.name.localeCompare(y.b.name);});
+  if(!ym){var up=l.filter(function(x){return !x.e.sent_on&&x.on>=n;})[0];ym=(up?up.on:n).slice(0,7);}
+  var first=ym+'-01',mon=monday(first),end=monday(plus(first,31).slice(0,8)+'01'),wide,days=[],i;
+  if(plus(mon,4)<first)mon=plus(mon,7);
+  if(end.slice(0,7)===ym)end=plus(end,7);
+  var shown=l.filter(function(x){return x.on>=mon&&x.on<end;}),here=l.filter(function(x){return x.on.slice(0,7)===ym;});
+  wide=shown.some(function(x){return day(x.on).getDay()%6===0;});
+  for(i=0;plus(mon,i)<end;i++)if(wide||i%7<5)days.push(plus(mon,i));
+  function go(k,label,left){return '<a class="icon-btn" href="#calendar/'+k+'" aria-label="'+label+'">'+chev(left)+'</a>';}
+  return shell('calendar','<div class="cal-h"><div class="bar">'+go(plus(first,-1).slice(0,7),'Previous month',1)+'<h2>'+day(first).toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</h2>'+go(plus(first,31).slice(0,7),'Next month')+
+      '<span class="muted">'+pl(here.length,'email')+', '+here.filter(function(x){return x.e.step===1;}).length+' to new people</span><span class="sp"></span>'+(l.some(function(x){return !x.e.sent_on;})?btn('move_dates','','Move the dates'):'')+'</div>'+
+      (D.s.mailing_address?'':'<p class="warn">'+addressNote()+'</p>')+
+      '<div class="key" aria-hidden="true">'+Object.keys(MARK).filter(function(k){return shown.some(function(x){return x.k===k;});}).map(function(k){return '<span class="m '+k+'"><i>1</i>'+MARK[k]+'</span>';}).join('')+'<span>The number is which of the '+MAX_EMAILS+' emails it is</span></div></div>'+
+    '<div class="cal'+(wide?' wide':'')+'">'+days.map(function(d){
+      var t=shown.filter(function(x){return x.on===d;});
+      return '<section class="'+(d.slice(0,7)!==ym?'out ':'')+(d===n?'now-d ':'')+(t.length?'':'none')+'"><h3>'+day(d).toLocaleDateString('en-US',{weekday:'short'})+' <b>'+day(d).toLocaleDateString('en-US',d.slice(8)==='01'||d.slice(0,7)!==ym||d===days[0]?{month:'short',day:'numeric'}:{day:'numeric'})+'</b>'+(t.length?'<span class="num">'+t.length+'<span class="sr"> emails</span></span>':'')+'</h3>'+
+        (t.length?'<ul>'+t.map(function(x){return '<li><a class="'+x.k+'" href="#b/'+x.b.id+'/'+x.e.id+'" title="'+esc('Email '+x.e.step+' to '+x.c.name+' at '+x.b.name+'. '+MARK[x.k])+'"><i>'+x.e.step+'</i><span><b>'+esc(x.b.name.split(' (')[0])+'</b> '+esc(x.c.name)+'</span><em>'+MARK[x.k]+'</em></a></li>';}).join('')+'</ul>':'')+'</section>';}).join('')+'</div>');
 }
 
 function emails(){
@@ -505,33 +609,44 @@ function emails(){
 }
 
 // login_hint opens the 413 mailbox even when the browser is signed in to another Microsoft account.
-function outlook(c,d){return 'https://outlook.office.com/mail/deeplink/compose?login_hint=chase%40413solution.com&to='+encodeURIComponent(c.email)+'&subject='+encodeURIComponent(d.subject||'')+'&body='+encodeURIComponent(d.body||'');}
-function emailCard(c,e,last,main){
-  var read=e.body?'<details><summary>Read it</summary><pre>'+esc(e.body)+'</pre></details>':'';
-  if(e.sent_on)return '<div class="em"><b>Email '+e.step+'</b> sent '+esc(fmt(e.sent_on,1))+(e.subject?'<div class="muted">'+esc(e.subject)+'</div>':'')+
-    (e.reply_kind?'<div class="answer">'+pill(e.reply_kind,REPLY[e.reply_kind][0])+' '+esc(fmt(e.reply_on))+(e.reply_note?'<br>'+esc(e.reply_note):'')+'</div>':'')+read+
-    '<div class="acts">'+(last?btn('answer',e.id,e.reply_kind?'Change the answer':'Log their answer',main&&!e.reply_kind?'':'secondary'):'')+(e.reply_kind?'':link('sent',e.id,'Fix the date'))+'</div></div>';
-  return '<div class="em"><b>Email '+e.step+'</b> written, not sent'+(e.planned_on?'. Planned '+esc(fmt(e.planned_on,1)):'')+'<div class="muted">'+esc(e.subject||'')+'</div>'+read+
-    '<div class="acts">'+(c.status==='ok'?(e.step===1&&e.body?'<a class="btn '+(main?'':'secondary')+'" target="_blank" rel="noopener noreferrer" href="'+esc(outlook(c,e))+'">Open in Outlook</a>':'')+btn('sent',e.id,'I sent it',main&&!(e.step===1&&e.body)?'':'secondary'):'')+(e.body?link('copy',e.id,'Copy text'):'')+link('edit',e.id,'Change')+'</div></div>';
+function outlook(c,d){return 'https://outlook.office.com/mail/deeplink/compose?login_hint=chase%40413solution.com&to='+encodeURIComponent(c.email)+'&subject='+encodeURIComponent(d.subject||'')+'&body='+encodeURIComponent(full(d));}
+// One line per email. Open it to read the draft and act on it.
+function emailRow(c,i,at,main){
+  var e=mails(c).filter(function(x){return x.step===i;})[0],s=sentTo(c),last=s[s.length-1],next=draftFor(c)===e;
+  if(!e)return '<li class="nil"><span class="slot">'+i+'</span><span>Not written</span></li>';
+  var acts=e.sent_on?(e===last?btn('answer',e.id,e.reply_kind?'Change the answer':'Log their answer',main&&!e.reply_kind&&!draftFor(c)?'':'secondary'):'')+(e.reply_kind?'':link('sent',e.id,'Fix the date')):
+    (c.status==='ok'&&next?opener(c,e,main?'':'secondary')+btn('sent',e.id,'I sent it'):'')+link('copy',e.id,'Copy text')+link('edit',e.id,'Change the wording or date');
+  return '<li id="e'+e.id+'"><details'+(at?at===e.id?' open':'':main&&e===(draftFor(c)||last)?' open':'')+'><summary><span class="slot '+(e.sent_on?'sent':e.planned_on?'plan':'draft')+'"><span class="sr">Email </span>'+i+'</span><span class="on">'+(e.sent_on?'Sent '+esc(fmt(e.sent_on)):e.planned_on?esc(fmt(e.planned_on,1)):'No date yet')+'</span><span class="subj">'+esc(e.subject||'No subject')+'</span>'+chev()+'</summary><div class="em">'+
+    (e.reply_kind?'<div class="answer">'+pill(e.reply_kind,REPLY[e.reply_kind][0])+' '+esc(fmt(e.reply_on))+(e.reply_note?'<br>'+esc(e.reply_note):'')+'</div>':'')+
+    (e.body?'<pre>'+esc(full(e))+'</pre>':'<p class="muted">No text saved</p>')+'<div class="acts">'+acts+'</div></div></details></li>';
 }
-function personCard(c,main){
-  var ms=mails(c),s=sentTo(c),last=s[s.length-1],n=contactNext(c);
-  return '<article class="person"><div class="top"><div><h2>'+esc(c.name)+'</h2>'+(c.title?'<div>'+esc(c.title)+'</div>':c.kind==='department'?'<div class="muted">Department</div>':'')+'<div class="small mail">'+(c.email?esc(c.email):'<span class="over">No email address</span>')+'</div></div><div>'+standing(c)+'</div></div>'+
+function personCard(c,main,at){
+  var s=sentTo(c),last=s[s.length-1],n=contactNext(c);
+  return '<article class="person"><div class="top"><div><h2>'+esc(c.name)+'</h2>'+(c.title?'<div>'+esc(c.title)+'</div>':c.kind==='department'?'<div class="muted">Shared inbox</div>':'')+'<div class="small mail">'+(c.email?esc(c.email):'<span class="over">No email address</span>')+'</div></div><div>'+standing(c)+'</div></div>'+
     (c.status_note?'<p class="small muted">'+esc(c.status_note)+'</p>':'')+
-    '<ol class="trk">'+[1,2,3].map(function(i){return '<li>Email '+i+slot(c,i)+'</li>';}).join('')+'</ol>'+
-    ms.map(function(e){return emailCard(c,e,last&&e.id===last.id,main);}).join('')+
+    (mails(c).length?'<ol class="seq">'+STEPS.map(function(i){return emailRow(c,i,at,main);}).join('')+'</ol>':'<p class="small muted">No emails written yet</p>')+
     (c.notes?'<details><summary>Research notes</summary><p class="small">'+esc(c.notes)+'</p></details>':'')+
     '<div class="acts foot">'+(c.status!=='ok'&&c.email&&!s.some(function(e){return e.reply_kind==='opt_out';})?btn('ok',c.id,'OK to email',main&&c.status==='review'?'':'secondary'):'')+(n&&n.kind==='send'&&!draftFor(c)?btn('logTo',c.id,'Log email '+(last?last.step+1:1)+' as sent'):'')+
     '<div class="quiet">'+(c.status==='ok'||c.status==='review'?link('hold',c.id,'Hold'):'')+link('editC',c.id,'Edit')+source(c,'Source')+(c.status==='ok'||c.status==='review'?link('reject',c.id,'Do not email','danger'):'')+(s.length?'':link('rmC',c.id,'Remove','danger'))+'</div></div></article>';
 }
-function business(b){
+// What is known about the company. Anything not found says Unknown.
+function facts(b){
+  var p=b.profile||{},st=(p.states||'').match(/[A-Z]{2} [\d,]+/g)||[],val=function(x){return Number(x.slice(3).replace(/,/g,''));};
+  function f(t,v,note){return '<div><dt>'+t+'</dt><dd>'+(v||'<b class="muted">Unknown</b>')+(note?'<span>'+esc(note)+'</span>':'')+'</dd></div>';}
+  function b1(v){return v?'<b>'+esc(v)+'</b>':'';}
+  return '<dl class="facts">'+f('US locations',b1(b.locations&&num(b.locations)),p.counted&&'As of '+p.counted)+
+    f('States with the most locations',st.map(function(x){return '<div class="stt"><b>'+x.slice(0,2)+'</b><span class="meter"><i style="transform:scaleX('+val(x)/val(st[0])+')"></i></span><span class="num">'+num(val(x))+(b.locations?' ('+Math.round(val(x)/b.locations*100)+'%)':'')+'</span></div>';}).join(''),p.states_note)+
+    f('Insurance company',b1(p.insurer),p.insurer_note)+f('Broker',b1(p.broker),p.broker_note)+'</dl>'+
+    (p.sources?'<details class="src"><summary>Where these came from</summary><p class="small">'+p.sources.split('; ').map(function(x){return /^https:\/\//.test(x)?'<a class="link" target="_blank" rel="noopener noreferrer" href="'+esc(x)+'">'+esc(x.split('/')[2].replace('www.',''))+'</a>':esc(x);}).join('<br>')+'</p></details>':'');
+}
+function business(b,at){
   var ps=people(b),s=STAGES.filter(function(x){return x.k===b.stage;})[0],any=ps.some(function(c){return sentTo(c).length;}),n=businessNext(b);
   // One filled button on the page: whatever this business needs next.
   var main=n&&n.c?n.c:null;
-  return shell('','<a class="back sec-s" href="#pipeline">'+chev(1)+'All businesses</a><div class="biz-h"><div><h1>'+esc(b.name)+'</h1><div class="muted">'+[places(b),b.segment||''].filter(Boolean).map(esc).join(', ')+'</div></div><div class="quiet">'+link('editB',b.id,'Edit')+(b.stage==='closed'?link('reopen',b.id,'Reopen'):link('close',b.id,'Close, no deal','danger'))+(any?'':link('rmB',b.id,'Remove','danger'))+'</div></div>'+
+  return shell('','<a class="back sec-s" href="#pipeline">'+chev(1)+'All businesses</a><div class="biz-h"><div><h1>'+esc(b.name)+'</h1>'+(b.segment?'<div class="muted">'+esc(b.segment)+'</div>':'')+'</div><div class="quiet">'+link('editB',b.id,'Edit')+(b.stage==='closed'?link('reopen',b.id,'Reopen'):link('close',b.id,'Close, no deal','danger'))+(any?'':link('rmB',b.id,'Remove','danger'))+'</div></div>'+facts(b)+
     '<div class="steps" role="group" aria-label="Stage">'+STAGES.map(function(x,i){return '<button type="button" data-act="move" data-id="'+x.k+'" class="'+(b.stage!=='closed'&&i<RANK[b.stage]?'past':'')+'" aria-pressed="'+(x.k===b.stage)+'">'+x.t+'</button>';}).join('')+'</div>'+
     '<p class="muted small">'+(s?esc(s.d)+'. '+esc(s.next):'Closed without a deal. Reopen it if they come back.')+'</p>'+
-    '<div class="two"><div>'+(ps.map(function(c){return personCard(c,c===main);}).join('')||'<div class="empty"><p>No people or departments yet</p></div>')+'<div class="person">'+btn('addC',b.id,'Add a person or department',ps.length?'secondary':'')+'</div></div>'+
+    '<div class="two"><div>'+(ps.map(function(c){return personCard(c,c===main,at);}).join('')||'<div class="empty"><p>No people or departments yet</p></div>')+'<div class="person">'+btn('addC',b.id,'Add a person or department',ps.length?'secondary':'')+'</div></div>'+
     '<aside class="side" aria-label="Next step and history"><form id="nextForm"><h2>Next step</h2><div class="field"><label for="ns">What happens next</label><input id="ns" name="next_step" value="'+esc(b.next_step||'')+'"></div><div class="row"><div class="field"><label for="no">By</label><input id="no" name="next_step_on" type="date" value="'+esc(b.next_step_on||'')+'"></div><div class="field"><label for="dv">Deal value ($)</label><input id="dv" name="deal_value" inputmode="decimal" value="'+esc(b.deal_value==null?'':b.deal_value)+'"></div></div><button class="btn secondary">Save</button></form>'+
     (b.about?'<section><h2>Why them</h2><p class="small">'+esc(b.about)+'</p></section>':'')+
     '<section><h2>Notes and history</h2><form id="noteForm"><div class="field"><label for="nt">Add a note</label><textarea id="nt" name="body" rows="3" required></textarea></div><button class="btn secondary">Add note</button></form>'+
@@ -540,17 +655,18 @@ function business(b){
 
 var was='',spot={};
 async function render(keep){
-  var h=location.hash.slice(1)||'pipeline',m=h.match(/^(b|review|send)\/(\d+)$/),root=m?m[1]:h,id=m?Number(m[2]):0,b=root==='b'&&by(id,D.b),y=window.scrollY;
+  var h=location.hash.slice(1)||'pipeline',m=h.match(/^(b|review|send)\/(\d+)(?:\/(\d+))?$/)||h.match(/^(calendar)\/(\d{4}-(?:0[1-9]|1[0-2]))$/),root=m?m[1]:h,id=m&&root!=='calendar'?Number(m[2]):0,at=m&&Number(m[3])||0,b=root==='b'&&by(id,D.b),y=window.scrollY;
   var f=document.activeElement,ql=document.querySelector('.ql'),qt=ql&&ql.getAttribute('data-tab'),qy=ql&&ql.scrollTop;
   var refocus=!f||!$('app').contains(f)?'':f.closest('.ql')?'.ql [aria-current]':f.id?'#'+f.id:f.getAttribute('data-act')?'[data-act="'+f.getAttribute('data-act')+'"][data-id="'+f.getAttribute('data-id')+'"]':'';
   if(b)notes=await db(sb.from('crm_notes').select('*').eq('business_id',b.id).order('id',{ascending:false}));
-  $('app').innerHTML=b?business(b):root==='review'?review(id):root==='send'?send(id):root==='emails'?emails():pipeline();
+  $('app').innerHTML=b?business(b,at):root==='calendar'?calendar(m&&m[2]):root==='review'?review(id):root==='send'?send(id):root==='emails'?emails():pipeline();
   var q=document.querySelector('.queue');$('app').className='wrap'+(q?' full':'');document.body.className=q&&id?'picked-toast':'';
   document.title=(b?b.name+', ':'')+'Outreach CRM, 413 Solution Tools';
   // Coming back to a list puts you where you left it.
   if(!keep)spot[was]=y;
-  var back=(h==='pipeline'&&/^b\//.test(was))||was.indexOf(h+'/')===0;
+  var back=(/^(pipeline|calendar)/.test(h)&&/^b\//.test(was))||was.indexOf(h+'/')===0;
   window.scrollTo(0,keep?y:back?spot[h]||0:0);
+  if(at&&!keep&&$('e'+at))$('e'+at).scrollIntoView({block:'center'});
   ql=document.querySelector('.ql');
   if(ql&&qt===ql.getAttribute('data-tab')){ql.scrollTop=qy;if(id)ql.querySelector('[aria-current]').scrollIntoView({block:'nearest'});}
   if(was){f=(refocus&&document.querySelector(refocus))||(q&&$('rh'))||$('app');f.focus({preventScroll:true});}
@@ -581,9 +697,18 @@ function form(title,fields,save,label){
   dl.showModal();
 }
 var KIND={n:'kind',l:'Is this a person or a department?',t:'radio',v:'person',o:[['person','A person'],['department','A department or shared inbox']]};
+async function saveDates(l,f){await db(sb.from('crm_emails').upsert(l.map(function(e){return {contact_id:e.contact_id,step:e.step,planned_on:f(e)};}),{onConflict:'contact_id,step'}));}
+// Sending on another day than planned moves the rest of that company's dates by as much, so the gaps stay.
+async function markSent(e,on){
+  var n=e.planned_on?wd(on)-wd(e.planned_on):0,b=by(e.contact_id,D.c).business_id;
+  var l=n?D.e.filter(function(x){return x!==e&&!x.sent_on&&x.planned_on&&x.planned_on>=e.planned_on&&by(x.contact_id,D.c).business_id===b;}):[];
+  await db(sb.from('crm_emails').update({sent_on:on}).eq('id',e.id));
+  if(l.length)await saveDates(l,function(x){return wday(wd(x.planned_on)+n);});
+  return async function(){await db(sb.from('crm_emails').update({sent_on:null}).eq('id',e.id));if(l.length)await saveDates(l,function(x){return x.planned_on;});};
+}
 async function logSent(c,on,subject){
   var s=sentTo(c),step=s.length?s[s.length-1].step+1:1,d=mails(c).filter(function(e){return e.step===step;})[0];
-  if(d)await db(sb.from('crm_emails').update(subject?{sent_on:on,subject:subject}:{sent_on:on}).eq('id',d.id));
+  if(d){if(subject)await db(sb.from('crm_emails').update({subject:subject}).eq('id',d.id));await markSent(d,on);}
   else await db(sb.from('crm_emails').insert({contact_id:c.id,step:step,sent_on:on,subject:subject}));
   if(c.status==='review')await db(sb.from('crm_contacts').update({status:'ok',status_note:null}).eq('id',c.id));
   return 'Logged email '+step+' to '+c.name+'.'+(c.status==='stopped'?' This contact is marked Do not email.':'');
@@ -610,16 +735,15 @@ var ACT={
     },'Log it');},
   logTo:function(id){var c=by(id,D.c);form('Log an email to '+c.name,[{n:'on',l:'Date sent',t:'date',req:1,v:today(),max:today()},{n:'subject',l:'Subject'}],function(v){return logSent(c,v.on,v.subject);},'Log it');},
   sent:function(id){var e=by(id,D.e),c=by(e.contact_id,D.c),was=e.sent_on;
-    async function set(on){await db(sb.from('crm_emails').update({sent_on:on}).eq('id',e.id));}
-    if(was)return form('Fix the date',[{n:'on',l:'Date sent',t:'date',v:was,max:today(),hint:'Clear the date if it was not sent after all.'}],async function(v){await set(v.on);return v.on?'Marked as sent '+fmt(v.on)+'.':'Back to not sent.';});
+    if(was)return form('Fix the date',[{n:'on',l:'Date sent',t:'date',v:was,max:today(),hint:'Clear the date if it was not sent after all.'}],async function(v){await db(sb.from('crm_emails').update({sent_on:v.on}).eq('id',e.id));return v.on?'Marked as sent '+fmt(v.on)+'.':'Back to not sent.';});
     var l=toSend(),i=l.findIndex(function(n){return n.c===c;}),to=l[i+1]||l[i-1];
     if(to&&/^#send/.test(location.hash))history.replaceState(null,'','#send/'+to.c.id);
-    return set(today()).then(function(){return done('Email '+e.step+' to '+c.name+' marked as sent today.',function(){return set(null).then(function(){return back('send',c.id);});});});},
+    return markSent(e,today()).then(function(undo){return done('Email '+e.step+' to '+c.name+' marked as sent today.',async function(){await undo();await back('send',c.id);});});},
   answer:function(id){var e=by(id,D.e),c=by(e.contact_id,D.c);
     form('What did '+c.name+' say?',[{n:'reply_kind',l:'Their answer',t:'radio',v:e.reply_kind,o:Object.keys(REPLY).map(function(k){return [k].concat(REPLY[k]);})},{n:'reply_on',l:'Date',t:'date',req:1,v:e.reply_on||today(),max:today()},{n:'reply_note',l:'In their words, or a short note',t:'area',rows:3,v:e.reply_note}],
       async function(v){await db(sb.from('crm_emails').update(v).eq('id',e.id));return 'Answer logged.';});},
   edit:function(id){var e=by(id,D.e);form('Change this email',[{n:'subject',l:'Subject',v:e.subject},{n:'body',l:'Email',t:'area',rows:14,v:e.body},{n:'planned_on',l:'Planned send date',t:'date',v:e.planned_on}],async function(v){await db(sb.from('crm_emails').update(v).eq('id',e.id));});},
-  copy:async function(id){try{await navigator.clipboard.writeText(by(id,D.e).body);if($('rh'))ACT.opened(by(id,D.e).contact_id);toast('Copied.');}catch(e){toast('Your browser blocked the copy. Select the text instead.',1);}},
+  copy:async function(id){try{await navigator.clipboard.writeText(full(by(id,D.e)));if($('rh'))ACT.opened(by(id,D.e).contact_id);toast('Copied.');}catch(e){toast('Your browser blocked the copy. Select the text instead.',1);}},
   opened:function(id){F.opened=Number(id);document.querySelectorAll('.rbar .acts .btn').forEach(function(x){x.classList.toggle('secondary',x.getAttribute('data-act')!=='sent');});},
   ok:async function(id){var was=by(id,D.c);await setStatus(id,'ok');await done();var c=by(id,D.c);
     // The database refuses anyone on the do-not-email list.
@@ -628,7 +752,7 @@ var ACT={
   hold:function(id){form('Put '+by(id,D.c).name+' on hold',[{n:'note',l:'Why',req:1}],async function(v){await setStatus(id,'hold',v.note);return 'On hold.';},'Hold');},
   reject:function(id){form('Do not email '+by(id,D.c).name,[{n:'note',l:'Why',req:1,hint:'The outreach agent reads these reasons to choose better contacts.'}],async function(v){await setStatus(id,'stopped',v.note);return 'Marked Do not email.';},'Do not email');},
   addBiz:function(){form('Add a business',[{n:'name',l:'Name',req:1},{n:'locations',l:'US locations',t:'number',min:0},{n:'segment',l:'Type of business'},{n:'about',l:'Why them',t:'area',rows:3}],async function(v){var b=(await db(sb.from('crm_businesses').insert(v).select()))[0];await load();location.hash='b/'+b.id;return 'Added. Now add a person or department.';},'Add');},
-  editB:function(id){var b=by(id,D.b);form('Edit '+b.name,[{n:'name',l:'Name',req:1,v:b.name},{n:'locations',l:'US locations',t:'number',min:0,v:b.locations},{n:'segment',l:'Type of business',v:b.segment},{n:'about',l:'Why them',t:'area',rows:3,v:b.about}],async function(v){await db(sb.from('crm_businesses').update(v).eq('id',b.id));});},
+  editB:function(id){var b=by(id,D.b),p=b.profile||{};form('Edit '+b.name,[{n:'name',l:'Name',req:1,v:b.name},{n:'locations',l:'US locations',t:'number',min:0,v:b.locations},{n:'segment',l:'Type of business',v:b.segment},{n:'states',l:'States with the most locations',v:p.states,hint:'Like TX 278, AZ 81, CO 56.'},{n:'insurer',l:'Insurance company',v:p.insurer,hint:'Leave it empty to show Unknown.'},{n:'insurer_note',l:'About the insurance',v:p.insurer_note},{n:'broker',l:'Broker',v:p.broker,hint:'Leave it empty to show Unknown.'},{n:'broker_note',l:'About the broker',v:p.broker_note},{n:'about',l:'Why them',t:'area',rows:3,v:b.about}],async function(v){v.profile=Object.assign({},p);['states','insurer','insurer_note','broker','broker_note'].forEach(function(k){v.profile[k]=v[k];delete v[k];});await db(sb.from('crm_businesses').update(v).eq('id',b.id));});},
   addC:function(id){form('Add a person or department',[KIND,{n:'name',l:'Name',req:1,hint:'For a department, use its name, such as Procurement.'},{n:'title',l:'Title'},{n:'email',l:'Email address',t:'email'}],async function(v){v.business_id=Number(id);v.run='Added by hand';v.status='ok';var c=(await db(sb.from('crm_contacts').insert(v).select()))[0];return c.status==='stopped'?c.status_note:'Added.';},'Add');},
   editC:function(id){var c=by(id,D.c);form('Edit '+c.name,[Object.assign({},KIND,{v:c.kind}),{n:'name',l:'Name',req:1,v:c.name},{n:'title',l:'Title',v:c.title},{n:'email',l:'Email address',t:'email',v:c.email},{n:'notes',l:'Research notes',t:'area',v:c.notes}],async function(v){await db(sb.from('crm_contacts').update(v).eq('id',c.id));});},
   rmC:function(id){var c=by(id,D.c);form('Remove '+c.name+'?',[{html:'<p>This also removes any email written for them. It cannot be undone.</p>'}],async function(){await db(sb.from('crm_contacts').delete().eq('id',c.id));return 'Removed.';},'Remove');},
@@ -636,22 +760,19 @@ var ACT={
   move:async function(k){await db(sb.from('crm_businesses').update({stage:k}).eq('id',location.hash.slice(3)));await done('Moved to '+stageName(k)+'.');},
   close:function(id){form('Close without a deal',[{n:'why',l:'Why',req:1}],async function(v){await db(sb.from('crm_notes').insert({business_id:Number(id),body:'Closed: '+v.why}));await db(sb.from('crm_businesses').update({stage:'closed'}).eq('id',id));return 'Closed.';},'Close it');},
   reopen:async function(id){await db(sb.from('crm_businesses').update({stage:by(id,D.b).closed_from||'new'}).eq('id',id));await done('Reopened.');},
-  plan:function(){
-    var l=D.e.filter(function(e){var c=by(e.contact_id,D.c);return !e.sent_on&&e.step===1&&c.status==='ok'&&c.run!==AGENT&&open(bizOf(c));});
-    if(!l.length){toast('OK some emails on the Review tab first. Only those get dates.',1);return;}
-    var tue=plus(today(),((9-day(today()).getDay())%7)||7);
-    form('Plan send dates',[{html:'<p>Sets a date on the '+pl(l.length,'email')+' you have OK’d. Nothing is sent. The outreach agent plans its own dates.</p>'},
-      {n:'how',l:'How to send them',t:'radio',v:'space',o:[['space','Space them out','The same number every week. Safer for your email address.'],['all','All on one day','Risks landing in spam, and goes over your weekly limit.']]},
-      {n:'per',l:'How many a week, if spaced out',t:'number',min:1,v:FIRST_PER_WEEK},{n:'on',l:'First day',t:'date',req:1,v:tue}],
-      async function(v){var per=v.how==='all'?l.length:Math.max(1,Number(v.per)||FIRST_PER_WEEK);
-        for(var i=0;i<l.length;i+=per)await db(sb.from('crm_emails').update({planned_on:plus(v.on,7*(i/per))}).in('id',l.slice(i,i+per).map(function(e){return e.id;})));
-        return 'Dates set.';},'Set dates');},
+  move_dates:function(){
+    var l=D.e.filter(function(e){return !e.sent_on&&e.planned_on;}),live=l.filter(function(e){return by(e.contact_id,D.c).status!=='stopped';}).map(function(e){return e.planned_on;}).sort()[0];
+    form('Move the dates',[{html:'<p>Moves every email that has not gone out, so the first one goes on the day you pick. The order and the gaps stay the same.</p>'},{n:'on',l:'First day',t:'date',req:1,v:live<today()?today():live,min:today()}],
+      async function(v){var on=v.on,w=day(on).getDay();if(w%6===0)on=plus(on,w?2:1);var n=wd(on)-wd(live);
+        await saveDates(l,function(e){return wday(wd(e.planned_on)+n);});return 'Dates moved. The first one is '+fmt(on,1)+'.';},'Move them');},
+  address:function(){form('Mailing address for your emails',[{n:'mailing_address',l:'Mailing address',t:'area',rows:2,req:1,v:D.s.mailing_address,hint:'A PO box or a registered private mailbox works. It prints under your website in every email, so do not use your home.'}],
+    async function(v){await db(sb.from('crm_settings').update(v).eq('id',1));return 'Saved. It is on every email now.';});},
   xlsx:async function(){
     if(!window.XLSX)await new Promise(function(ok,no){var s=document.createElement('script');s.src='/assets/vendor/xlsx.full.min.js';s.onload=ok;s.onerror=function(){no(new Error('Could not load the Excel tool.'));};document.head.appendChild(s);});
     var w=XLSX.utils.book_new(),add=function(n,rows){XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(rows),n);};
-    add('Businesses',D.b.map(function(b){return {Business:b.name,Type:b.segment,Locations:b.locations,Stage:stageName(b.stage),'Next step':b.next_step,By:b.next_step_on,'Deal value':b.deal_value,'Why them':b.about};}));
+    add('Businesses',D.b.map(function(b){return {Business:b.name,Type:b.segment,Locations:b.locations,'Top states':(b.profile||{}).states,'Insurance company':(b.profile||{}).insurer||'Unknown','About the insurance':(b.profile||{}).insurer_note,Broker:(b.profile||{}).broker||'Unknown','About the broker':(b.profile||{}).broker_note,Stage:stageName(b.stage),'Next step':b.next_step,By:b.next_step_on,'Deal value':b.deal_value,'Why them':b.about};}));
     add('Contacts',D.c.map(function(c){return {Business:bizOf(c).name,Name:c.name,Kind:c.kind,Title:c.title,Email:c.email,Status:STATUS[c.status],Note:c.status_note,Run:c.run,Source:c.source_url,Research:c.notes};}));
-    add('Emails',D.e.map(function(e){var c=by(e.contact_id,D.c);return {Business:bizOf(c).name,To:c.name,Address:c.email,Email:e.step,Planned:e.planned_on,Sent:e.sent_on,Subject:e.subject,Answer:e.reply_kind?REPLY[e.reply_kind][0]:'',Answered:e.reply_on,Note:e.reply_note,Text:e.body};}));
+    add('Emails',D.e.map(function(e){var c=by(e.contact_id,D.c);return {Business:bizOf(c).name,To:c.name,Address:c.email,Email:e.step,Planned:e.planned_on,Sent:e.sent_on,Subject:e.subject,Answer:e.reply_kind?REPLY[e.reply_kind][0]:'',Answered:e.reply_on,Note:e.reply_note,Text:full(e)};}));
     XLSX.writeFile(w,'413-outreach-crm-'+today()+'.xlsx');}
 };
 

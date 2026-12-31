@@ -20,7 +20,7 @@ tools/                one page per tool
   field-log.html      migrated from the 413-field-log Vercel app
   field-review.html   migrated from the 413-field-review Vercel app (admin only)
   invoice-pdf.js      invoice generator used by field-review
-  crm.html            outreach CRM: who was emailed, when, answers, funnel (admin only)
+  crm.html            outreach CRM: company profiles, drafts, send calendar, answers, funnel (admin only)
   next-tool.html      coming-soon placeholder
 assets/
   auth.js             shared gate, top bar, Platform.api() helper
