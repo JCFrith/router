@@ -10,18 +10,14 @@ async function press(o = {}, times = 1) {
   const e = { id: 7, step: 1, subject: 'Hello', body: 'Hi <b>,\n\nPitch.', sent_on: null, contact_id: 3, ...o.email };
   const c = { id: 3, name: 'Pat', email: 'pat@shop.test', status: 'ok', status_note: null, unsub_token: 'tok', business_id: 1,
     crm_businesses: { stage: 'new' }, crm_emails: [{ step: 1, sent_on: null, reply_kind: null }], ...o.contact };
-  const log = { sent: [], notes: 0, assertion: null };
+  const log = { sent: [], notes: 0 };
   global.fetch = async (url, opt = {}) => {
     url = String(url);
-    const body = typeof opt.body === 'string' ? JSON.parse(opt.body) : opt.body;
+    const body = opt.body && JSON.parse(opt.body);
     if (url.includes('/auth/v1/user')) return json(200, { id: 'u', app_metadata: { role: o.role || 'owner' } });
-    if (url.includes('login.microsoftonline.com')) {
-      log.assertion = body.get('client_assertion');
-      return o.login ? json(401, { error_description: 'AADSTS700213: No match. Trace ID: x' }) : json(200, { access_token: 'ms' });
-    }
     if (url.includes('graph.microsoft.com')) {
       if (o.graph === 'timeout') throw new Error('timed out');
-      if (!o.graph) log.sent.push({ url, ...body.message });
+      if (!o.graph) log.sent.push({ url, auth: opt.headers.Authorization, ...body.message });
       return o.graph ? json(o.graph, { error: { message: 'Access is denied.' } }) : json(202);
     }
     if (url.includes('crm_settings')) return json(200, [{ mailing_address: 'address' in o ? o.address : 'Co\nPO Box 1' }]);
@@ -35,8 +31,8 @@ async function press(o = {}, times = 1) {
   };
   const call = async () => {
     const res = { setHeader() {}, end(t) { this.body = JSON.parse(t); } };
-    await handler({ method: 'POST', headers: { authorization: 'Bearer t', 'x-vercel-oidc-token': 'vercel' },
-      body: { id: 7, to: c.email, subject: e.subject, body: e.body, ...o.seen } }, res);
+    await handler({ method: 'POST', headers: { authorization: 'Bearer t' },
+      body: { id: 7, to: c.email, subject: e.subject, body: e.body, microsoft: 'ms.pass', ...o.seen } }, res);
     return res;
   };
   return { e, log, res: await Promise.all(Array.from({ length: times }, call)) };
@@ -55,7 +51,7 @@ test('sends the finished email from the 413 mailbox and marks it sent', async ()
   assert.deepEqual(m.toRecipients, [{ emailAddress: { address: 'pat@shop.test' } }]);
   assert.match(m.body.content, /Hi &lt;b&gt;,[\s\S]*logo-email\.png[\s\S]*Co \| PO Box 1[\s\S]*\/unsubscribe\/tok"/);
   assert.match(e.sent_on, /^\d{4}-\d\d-\d\d$/);
-  assert.equal(log.assertion, 'vercel');
+  assert.equal(m.auth, 'Bearer ms.pass');
 });
 
 test('two presses at the same moment send one email', async () => {
@@ -79,6 +75,8 @@ test('refuses anything that must not go out', async () => {
     'no text': { email: { body: ' ' } },
     'text changed since it was read': { seen: { body: 'Older words' } },
     'address changed since it was read': { seen: { to: 'old@shop.test' } },
+    'not signed in to Microsoft': { seen: { microsoft: undefined } },
+    'broken Microsoft pass': { seen: { microsoft: 'ms\r\nX: 1' } },
   };
   for (const [name, o] of Object.entries(cases)) {
     const { e, log, res } = await press(o);
@@ -89,10 +87,10 @@ test('refuses anything that must not go out', async () => {
 });
 
 test('a clear no from Microsoft leaves the email unsent', async () => {
-  for (const o of [{ login: 1 }, { graph: 403 }, { graph: 429 }]) {
+  for (const o of [{ graph: 401 }, { graph: 403 }, { graph: 429 }]) {
     const { e, res } = await press(o);
     assert.equal(e.sent_on, null);
-    assert.match(res[0].body.error, /^Not sent\. .*(AADSTS700213: No match\.|Access is denied\.)$/);
+    assert.match(res[0].body.error, /^Not sent\. Microsoft said: Access is denied\.$/);
   }
 });
 

@@ -12,6 +12,7 @@ The rest of the `JCFrith/router` repo is the legacy route planner on GitHub Page
 index.html            hub (served at /)
 login.html            sign in, forgot password
 reset.html            set a new password from a recovery or invite email
+microsoft.html        return page of the small Microsoft sign-in window
 account.html          own profile and password
 admin.html            user management (Admin, Owner)
 tools/                one page per tool
@@ -31,7 +32,7 @@ assets/
   logo-email.png      logo in outreach emails, on white so it survives dark mode. Sent emails load it, so never move it
   vendor/             supabase-js 2.39.7, Leaflet 1.9.4, SheetJS 0.18.5 (pinned copies, no CDN)
 api/
-  config.js           GET  public: Supabase URL, anon key, REQUIRE_SIGNIN, whether the CRM can send email
+  config.js           GET  public: Supabase URL, anon key, REQUIRE_SIGNIN, Microsoft IDs for the CRM's Send button
   me.js               GET/PUT own profile, POST {action:"password_changed"}
   send.js             POST send one saved outreach email from the 413 mailbox (Owner only)
   unsubscribe.js      GET/POST public page behind the link in every outreach email (/unsubscribe/<code>)
@@ -87,18 +88,16 @@ The first Owner for this build is `chase@413solution.com` (set by `supabase/migr
 
 ## Sending outreach email
 
-`api/send.js` sends through Microsoft Graph as `chase@413solution.com`. There is no stored password or key: Microsoft trusts the short-lived identity token Vercel gives the production site.
+The CRM's Send button sends through Microsoft Graph as `chase@413solution.com`, on the owner's own Microsoft sign-in. There is no stored password, key or pass, and no administrator consent.
+The browser signs in (authorization code with PKCE, scope `Mail.Send`) through `microsoft.html`, keeps the pass in page memory for about an hour, and hands it to `api/send.js` with each email. Signing in never sends anything.
 Until both variables above are set, the CRM keeps its copy and paste flow.
 
 1. Microsoft Entra admin center > App registrations > New registration, single tenant.
-2. Certificates & secrets > Federated credentials > Add credential > Other issuer:
-   - Issuer `https://oidc.vercel.com/413solution`
-   - Subject `owner:413solution:project:413-platform:environment:production`
-   - Audience `https://vercel.com/413solution`
-3. API permissions > Microsoft Graph > Application permissions > `Mail.Send` > Grant admin consent. This covers every mailbox in the tenant. To limit it to one, skip this step and use RBAC for Applications in Exchange Online instead; do not do both.
-4. Set the two variables for Production and redeploy.
+2. Authentication > Add Redirect URI > **Single-page application** (not Web): `https://tools.413solution.com/microsoft.html`. No other address works, so previews and local copies cannot send.
+3. Set the two variables for Production and redeploy.
+4. The first press of Sign in to send asks the owner to let the app send mail as them. If the tenant only lets administrators approve apps, Microsoft says so there.
 
-Renaming the Vercel team or project changes the subject, and sending stops until step 2 is updated.
+Do not add the Application permission `Mail.Send`. It would let the app send from every mailbox in the tenant.
 
 ## Adding a tool
 

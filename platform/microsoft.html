@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/assets/topbar.css"><link rel="stylesheet" href="/assets/styles.css">
+<title>Microsoft sign-in · 413 Solution Tools</title></head>
+<body>
+<div class="authpage"><div class="authbox"><p>You can close this window and go back to the CRM.</p></div></div>
+<script>
+// Microsoft sends the small sign-in window here. Pass its answer to the CRM page (signIn in tools/crm.html) and close.
+// Microsoft's own page cuts the link between the two windows, so the answer travels over a BroadcastChannel.
+var answer=location.hash.slice(1);
+history.replaceState(null,'',location.pathname);
+new BroadcastChannel('microsoft').postMessage(answer);
+window.close();
+</script>
+</body></html>
