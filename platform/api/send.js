@@ -1,6 +1,7 @@
-// POST {id, to, subject, body}: sends one saved outreach email from the 413 mailbox. Owner only, one email per call.
+// POST {id, to, subject, body, microsoft}: sends one saved outreach email from the 413 mailbox. Owner only, one email per call.
 // The message is built here from the database. The browser's copy only proves the sender read the current version.
-// No password is stored: Microsoft trusts the short-lived identity Vercel gives the production site.
+// `microsoft` is the owner's own short-lived Microsoft pass, fresh from the browser. It can only send mail as the person
+// who signed in. Never store or log it.
 const A = require('../lib/auth');
 const Mail = require('../assets/mail');
 
@@ -22,19 +23,6 @@ function refuse(e, c, address, seen) {
   return null;
 }
 
-async function microsoftToken(req) {
-  const r = await post('https://login.microsoftonline.com/' + process.env.MS_TENANT_ID + '/oauth2/v2.0/token', {}, new URLSearchParams({
-    grant_type: 'client_credentials',
-    client_id: process.env.MS_CLIENT_ID,
-    scope: 'https://graph.microsoft.com/.default',
-    client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
-    client_assertion: req.headers['x-vercel-oidc-token'] || '',
-  }));
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok || !d.access_token) throw new Error('Microsoft refused the sign-in: ' + String(d.error_description || r.status).split(/\r?\n| Trace ID/)[0]);
-  return d.access_token;
-}
-
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return A.send(res, 405, { error: 'Method not allowed' }); }
   const caller = await A.requireRole(req, res, ['owner']);
@@ -42,10 +30,11 @@ module.exports = async (req, res) => {
   if (!process.env.MS_TENANT_ID || !process.env.MS_CLIENT_ID) return A.send(res, 503, { error: 'Sending is not set up yet.' });
   const seen = req.body || {}, id = Number(seen.id);
   if (!Number.isSafeInteger(id) || id < 1) return A.send(res, 400, { error: 'Which email?' });
+  if (!/^[\w.~+/=-]+$/.test(seen.microsoft || '')) return A.send(res, 409, { error: 'Sign in to Microsoft first.' });
   const db = (path, method, body) => A.rest(path, { method, body, token: caller.token });
   const row = 'crm_emails?id=eq.' + id;
 
-  let e, c, address, token;
+  let e, c, address;
   const on = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   try {
     [e] = await db(row + '&select=id,step,subject,body,sent_on,contact_id');
@@ -53,7 +42,6 @@ module.exports = async (req, res) => {
     address = ((await db('crm_settings?id=eq.1&select=mailing_address'))[0] || {}).mailing_address;
     const why = refuse(e, c, address, seen);
     if (why) return A.send(res, 409, { error: why });
-    token = await microsoftToken(req);
     // Mark it sent before sending. Only one call can win this, so a double press cannot send twice.
     if (!(await db(row + '&sent_on=is.null', 'PATCH', { sent_on: on })).length) return A.send(res, 409, { error: 'That email already went out.' });
   } catch (err) {
@@ -63,7 +51,7 @@ module.exports = async (req, res) => {
 
   let status = 0, reason = '';
   try {
-    const r = await post('https://graph.microsoft.com/v1.0/users/' + FROM + '/sendMail', { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, JSON.stringify({
+    const r = await post('https://graph.microsoft.com/v1.0/users/' + FROM + '/sendMail', { Authorization: 'Bearer ' + seen.microsoft, 'Content-Type': 'application/json' }, JSON.stringify({
       message: { subject: e.subject.trim(), body: { contentType: 'HTML', content: Mail.html(e.body, address, c.unsub_token) }, toRecipients: [{ emailAddress: { address: c.email } }] },
     }));
     status = r.status;

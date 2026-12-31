@@ -591,10 +591,10 @@ function send(id){
       return (k&&k<today()?'<span class="over">'+esc(when(k))+'</span>':esc(when(k)))+(n>FIRST_PER_WEEK?'<br><span class="over">Over your limit of '+FIRST_PER_WEEK+' first emails a week</span>':'');},
     function(c,d){
       if(!d||!d.body)return btn('logTo',c.id,'Log email '+(d?d.step:sentTo(c).length+1)+' as sent','');
-      if(direct(c,d))return btn('mail',d.id,'Send','');
+      if(direct(c,d))return btn('mail',d.id,sendLabel(),'');
       var opened=F.opened===c.id,cls=opened?'secondary':'';
       return opener(c,cls)+btn('sent',d.id,'I sent it',opened?'':'secondary');},
-    function(c,d){return (d&&d.body?'<p>'+(direct(c,d)?'Send emails this to '+esc(c.name)+' from chase@413solution.com right away. It cannot be undone.':'Open in Outlook also copies this email. In Outlook, click in the message, paste it and send.')+'</p>':'')+(d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
+    function(c,d){return (d&&d.body?'<p>'+(direct(c,d)?signedIn()?'Send emails this to '+esc(c.name)+' from chase@413solution.com right away. It cannot be undone.':'Sign in to Microsoft, then this button sends the email. Nothing goes out until you press Send.':'Open in Outlook also copies this email. In Outlook, click in the message, paste it and send.')+'</p>':'')+(d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
       '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+(direct(c,d)?link('opened',c.id,'Open in Outlook instead')+link('sent',d.id,'Mark as sent'):D.s.mailing_address?link('copy',d.id,'Copy the email'):''):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
     '<div class="plan"><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div><div class="plan">'+addressNote()+'</div>',
     '<p>No emails are ready to send. OK them on Review first.</p>'+(toReview().length?'<a class="btn" href="#review">Go to Review</a>':''));
@@ -643,7 +643,7 @@ function emailRow(c,i,at,main){
   var e=mails(c).filter(function(x){return x.step===i;})[0],s=sentTo(c),last=s[s.length-1],next=draftFor(c)===e,off=c.status==='stopped';
   if(!e)return '<li class="nil"><span class="slot">'+i+'</span><span>Not written</span></li>';
   var acts=e.sent_on?(e===last?btn('answer',e.id,e.reply_kind?'Change the answer':'Log their answer',main&&!e.reply_kind&&!draftFor(c)?'':'secondary'):'')+(e.reply_kind?'':link('sent',e.id,'Fix the date')):
-    (c.status==='ok'&&next?direct(c,e)?btn('mail',e.id,'Send',main?'':'secondary')+link('opened',c.id,'Open in Outlook instead')+link('sent',e.id,'Mark as sent'):opener(c,main?'':'secondary')+btn('sent',e.id,'I sent it'):'')+(off||!D.s.mailing_address?'':link('copy',e.id,'Copy the email'))+link('edit',e.id,'Change the wording or date');
+    (c.status==='ok'&&next?direct(c,e)?btn('mail',e.id,sendLabel(),main?'':'secondary')+link('opened',c.id,'Open in Outlook instead')+link('sent',e.id,'Mark as sent'):opener(c,main?'':'secondary')+btn('sent',e.id,'I sent it'):'')+(off||!D.s.mailing_address?'':link('copy',e.id,'Copy the email'))+link('edit',e.id,'Change the wording or date');
   return '<li id="e'+e.id+'"><details'+(at?at===e.id?' open':'':main&&e===(draftFor(c)||last)?' open':'')+'><summary><span class="slot '+(e.sent_on?'sent':off?'':e.planned_on?'plan':'draft')+'"><span class="sr">Email </span>'+i+'</span><span class="on">'+(e.sent_on?'Sent '+esc(fmt(e.sent_on)):off?'Will not go out':e.planned_on?esc(fmt(e.planned_on,1)):'No date yet')+'</span><span class="subj">'+esc(e.subject||'No subject')+'</span>'+chev()+'</summary><div class="em">'+
     (e.reply_kind?'<div class="answer">'+pill(e.reply_kind,REPLY[e.reply_kind][0])+' '+esc(fmt(e.reply_on))+(e.reply_note?'<br>'+esc(e.reply_note):'')+'</div>':'')+
     (e.body?'<div class="paper">'+html(e)+'</div>':'<p class="muted">No text saved</p>')+'<div class="acts">'+acts+'</div></div></details></li>';
@@ -741,11 +741,42 @@ async function markSent(e,on){
 // On the Send tab, move on to the next person in the list.
 function nextUp(c){var l=toSend(),i=l.findIndex(function(n){return n.c===c;}),to=l[i+1]||l[i-1];
   if(to&&/^#send/.test(location.hash))history.replaceState(null,'','#send/'+to.c.id);}
+// Emails go out on the owner's own Microsoft sign-in. The pass can only send mail as that person, lasts about an hour,
+// and stays in this page's memory.
+var MS={}, MS_BACK=location.origin+'/microsoft.html', MS_SCOPE='https://graph.microsoft.com/Mail.Send';
+function signedIn(){return MS.until>Date.now();}
+function sendLabel(){return signedIn()?'Send':'Sign in to send';}
+function msUrl(end){return 'https://login.microsoftonline.com/'+Platform.config.mail.tenant+'/oauth2/v2.0/'+end;}
+function url64(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');}
+function random(){return url64(crypto.getRandomValues(new Uint8Array(32)));}
+async function signIn(){
+  // Open the window before waiting on anything, or the browser blocks it.
+  var w=window.open('about:blank','microsoft','popup,width=500,height=650');
+  if(!w)throw new Error('Your browser blocked the Microsoft window. Allow pop-ups for this site, then try again.');
+  MS={state:random(),verifier:random()};
+  var hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(MS.verifier));
+  w.location=msUrl('authorize')+'?'+new URLSearchParams({client_id:Platform.config.mail.client,response_type:'code',response_mode:'fragment',redirect_uri:MS_BACK,scope:MS_SCOPE,
+    login_hint:'chase@413solution.com',state:MS.state,code_challenge:url64(hash),code_challenge_method:'S256'});
+}
+// The answer comes back through microsoft.html. Signing in never sends anything by itself.
+var msBack=new BroadcastChannel('microsoft');
+msBack.onmessage=async function(m){
+  var q=new URLSearchParams(m.data),verifier=MS.verifier;
+  if(!MS.state||q.get('state')!==MS.state)return;
+  MS={};
+  try{
+    if(!q.get('code'))throw new Error(q.get('error_description')||q.get('error')||'');
+    var r=await fetch(msUrl('token'),{method:'POST',body:new URLSearchParams({client_id:Platform.config.mail.client,grant_type:'authorization_code',code:q.get('code'),redirect_uri:MS_BACK,scope:MS_SCOPE,code_verifier:verifier})}),d=await r.json();
+    if(!d.access_token)throw new Error(d.error_description||'');
+    MS={pass:d.access_token,until:Date.now()+(d.expires_in-120)*1000};
+    await render(true);toast('Signed in to Microsoft. Press Send to send the email.');
+  }catch(e){toast('Microsoft did not sign you in. '+e.message.split(/\r?\n| Trace ID/)[0],1);}
+};
 // The server sends the saved draft and marks it sent. It refuses if the draft is not what this page shows, or already went out.
 async function deliver(e,c){
   var r,late='';
-  try{r=await Platform.api('/api/send',{method:'POST',body:{id:e.id,to:c.email,subject:e.subject,body:e.body}});}
-  catch(x){await load();await render(true);throw x.status?x:new Error('The connection dropped. Look in Sent Items in Outlook before you send this one again.');}
+  try{r=await Platform.api('/api/send',{method:'POST',body:{id:e.id,to:c.email,subject:e.subject,body:e.body,microsoft:MS.pass}});}
+  catch(x){if(x.status===502)MS={};await load();await render(true);throw x.status?x:new Error('The connection dropped. Look in Sent Items in Outlook before you send this one again.');}
   nextUp(c);
   try{await shift(e,r.sent_on);}catch(x){late=' The later dates for this business did not move: '+x.message;}
   F.sentAt=Date.now();
@@ -786,6 +817,7 @@ var ACT={
     nextUp(c);
     return markSent(e,today()).then(function(undo){return done('Email '+e.step+' to '+c.name+' marked as sent today.',async function(){await undo();await back('send',c.id);});});},
   mail:async function(id,t){
+    if(!signedIn())return signIn();
     var e=by(id,D.e),c=by(e.contact_id,D.c),ask=F.opened===c.id?'You opened this one in Outlook. If you sent it there, cancel and mark it as sent instead.':
       e.planned_on>today()?'This one is planned for '+fmt(e.planned_on,1)+'. Sending it today moves the rest of the dates for '+bizOf(c).name+' too.':'';
     // The next person's email appears under the same button, so a stray second click right after a send does nothing.

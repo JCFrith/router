@@ -27,14 +27,14 @@
 
   function loadConfig() {
     try {
-      var cached = sessionStorage.getItem('platform_cfg');
+      var cached = sessionStorage.getItem('platform_cfg2');
       if (cached) return Promise.resolve(JSON.parse(cached));
     } catch (e) {}
     return fetch('/api/config', { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('Config unavailable');
       return r.json();
     }).then(function (cfg) {
-      try { sessionStorage.setItem('platform_cfg', JSON.stringify(cfg)); } catch (e) {}
+      try { sessionStorage.setItem('platform_cfg2', JSON.stringify(cfg)); } catch (e) {}
       return cfg;
     });
   }
