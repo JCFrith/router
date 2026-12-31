@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/unsubscribe/:code",
+      "destination": "/api/unsubscribe?code=:code"
+    }
+  ],
   "redirects": [
     {
       "source": "/:path*",

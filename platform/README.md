@@ -27,10 +27,12 @@ assets/
   tools.json          the tool list the hub renders from
   topbar.css          brand variables + top bar (re-theme here)
   styles.css          platform page styles
+  logo-email.png      logo in outreach emails, on white so it survives dark mode. Sent emails load it, so never move it
   vendor/             supabase-js 2.39.7, Leaflet 1.9.4, SheetJS 0.18.5 (pinned copies, no CDN)
 api/
   config.js           GET  public: Supabase URL, anon key, REQUIRE_SIGNIN
   me.js               GET/PUT own profile, POST {action:"password_changed"}
+  unsubscribe.js      GET/POST public page behind the link in every outreach email (/unsubscribe/<code>)
   admin/users.js      GET list, POST create
   admin/reset.js      POST temp password or recovery email
   admin/status.js     POST disable / enable

@@ -66,6 +66,10 @@ label{font-weight:500}
 .sec{margin-top:40px}
 .bar{display:flex;align-items:center;gap:8px 12px;margin-bottom:12px;flex-wrap:wrap}
 .bar .sp{margin-left:auto}
+.news{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;margin-top:16px;padding:12px 16px;border-radius:12px;background:var(--c-warn-bg);color:var(--c-warn-ink)}
+.news div{flex:1 1 320px}
+.news p{margin:0}
+.news a{color:inherit}
 .empty{padding:32px 16px;color:var(--c-muted);background:var(--c-ground);border-radius:12px}
 .empty p+*{margin-top:12px}
 
@@ -161,7 +165,9 @@ th{font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
 .env dt{color:var(--c-muted)}.env dd{margin:0}
 .env .subj{font-weight:600}
 .text{font-size:16px;line-height:26px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:64ch;text-wrap:pretty}
-.text .sig{color:var(--c-muted);font-size:14px;line-height:20px;display:block}
+.paper{max-width:64ch;overflow-wrap:anywhere}
+.paper img{display:block;max-width:100%;height:auto}
+.paper td{border-bottom:0}
 .then{margin-top:32px;padding-top:20px;border-top:1px solid var(--c-line)}
 .then article{margin-top:20px}
 .then h4{margin:0 0 4px;font-size:15px;line-height:24px;font-weight:600}
@@ -236,7 +242,6 @@ th{font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
 .seq [open]>summary .ic{transform:rotate(90deg)}
 .em{padding:4px 0 20px 36px}
 .em .acts{margin-top:16px;gap:8px 16px}
-.em pre{font:inherit;font-size:15px;line-height:24px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-width:64ch}
 .foot{margin-top:16px;gap:8px 16px}
 summary{cursor:pointer;color:var(--c-link);font-size:14px;font-weight:500;padding:4px 0}
 .answer{margin-bottom:12px}
@@ -370,7 +375,7 @@ var STAGES=[
   {k:'won',t:'Deal won',d:'Signed',next:'Done.'}];
 var RANK={new:0,emailed:1,soft:2,firm:3,won:4};
 var STATUS={review:'Needs your OK',ok:'OK to email',hold:'On hold',stopped:'Do not email'};
-var REPLY={interested:['Interested','Wants to talk, or asked a question. Becomes a soft lead.'],later:['Not now, try later','Left the door open. Becomes a soft lead.'],referred:['Sent me to someone else','Becomes a soft lead. Add the new person next.'],no:['Said no','Stops this contact and pauses everyone else at the business.'],opt_out:['Asked not to be emailed','Stops this contact for good and pauses everyone else at the business.'],bounced:['Bounced','The address does not work. Stops this contact.']};
+var REPLY={interested:['Interested','Wants to talk, or asked a question. Becomes a soft lead.'],later:['Not now, try later','Left the door open. Becomes a soft lead.'],referred:['Sent me to someone else','Becomes a soft lead. Add the new person next.'],no:['Said no','Stops this contact and pauses everyone else at the business.'],opt_out:['Unsubscribed','Asked not to be emailed. Stops this contact for good and pauses everyone else at the business.'],bounced:['Bounced','The address does not work. Stops this contact.']};
 
 function $(id){return document.getElementById(id);}
 function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -382,6 +387,7 @@ function monday(s){return plus(s,-((day(s).getDay()+6)%7));}
 function wd(s){var n=Math.round((day(s)-day('2001-01-01'))/864e5);return Math.floor(n/7)*5+Math.min(n%7,4);}
 function wday(i){return plus('2001-01-01',Math.floor(i/5)*7+i%5);}
 function fmt(s,dow){if(!s)return '';var d=day(s.slice(0,10)),o={month:'short',day:'numeric'};if(dow)o.weekday='short';if(Math.abs(d-new Date())>180*864e5)o.year='numeric';return d.toLocaleDateString('en-US',o);}
+function clock(t){return new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
 function num(n){return Number(n).toLocaleString('en-US');}
 function pl(n,w){return n+' '+(n===1?w:w==='person'?'people':w==='business'?'businesses':w+'s');}
 function by(id,list){return list.filter(function(x){return x.id===Number(id);})[0];}
@@ -409,9 +415,28 @@ function mails(c){return D.e.filter(function(e){return e.contact_id===c.id;});}
 function bizOf(c){return by(c.business_id,D.b);}
 function sentTo(c){return mails(c).filter(function(e){return e.sent_on;});}
 function draftFor(c){return mails(c).filter(function(e){return !e.sent_on;})[0];}
-// The email as it goes out: the stored text with the mailing address under the website line.
-function full(e){var t=e.body||'',a=D.s.mailing_address,u='\nwww.413solution.com';
-  return !a||t.indexOf(a)>-1?t:t.indexOf(u)>-1?t.replace(u,function(){return u+'\n'+a;}):t+'\n\n'+a;}
+// The email as it goes out: the stored text, then the logo, the mailing address and the person's own unsubscribe link.
+var SITE='https://tools.413solution.com';
+function footer(){return (D.s.mailing_address||'').split('\n').map(function(x){return x.trim();}).filter(Boolean).join(' | ');}
+function unsubUrl(e){return SITE+'/unsubscribe/'+by(e.contact_id,D.c).unsub_token;}
+function text(e){return (e.body||'').trim()+'\n\n'+footer()+'\nUnsubscribe: '+unsubUrl(e);}
+// Email apps ignore style sheets, so every style sits on its own tag.
+function html(e){
+  return '<div style="font-family:Aptos,Calibri,Arial,sans-serif;font-size:11pt;line-height:1.45">'+esc((e.body||'').trim()).split(/\n{2,}/).map(function(x){
+      return '<p style="margin:0 0 12pt">'+x.replace(/\n/g,'<br>').replace(/[\w.+-]+@[\w-]+\.[\w.-]*\w/g,'<a href="mailto:$&">$&</a>').replace(/\bwww\.[\w.-]*\w/g,'<a href="https://$&">$&</a>')+'</p>';}).join('')+
+    '<p style="margin:0 0 20pt"><img src="'+SITE+'/assets/logo-email.png" width="204" height="46" alt="413 Solution"></p>'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-top:1px solid #DDE2E7;padding:12px 0 0;text-align:center;font-size:9pt;line-height:1.6;color:#6B7680">'+
+    esc(footer())+'<br><a href="'+esc(unsubUrl(e))+'" style="color:#6B7680">Unsubscribe</a></td></tr></table></div>';
+}
+// Browsers take formatted text only during a click, and Safari only while something is selected.
+function copyMail(e){
+  var x=document.createElement('span'),sel=getSelection(),ok=false;
+  function put(ev){ev.clipboardData.setData('text/html',html(e));ev.clipboardData.setData('text/plain',text(e));ev.preventDefault();ok=true;}
+  x.textContent='.';document.body.appendChild(x);sel.selectAllChildren(x);
+  document.addEventListener('copy',put);document.execCommand('copy');document.removeEventListener('copy',put);
+  sel.removeAllRanges();x.remove();
+  if(!ok)throw new Error('Your browser blocked the copy. Allow clipboard access for this page and try again.');
+}
 function answered(c){return mails(c).some(function(e){return e.reply_kind;});}
 function reached(b){return RANK[b.stage==='closed'?b.closed_from:b.stage]||0;}
 function open(b){return b.stage==='new'||b.stage==='emailed';}
@@ -449,17 +474,25 @@ function toReview(){return D.c.filter(function(c){return c.status==='review'&&c.
 // A follow-up nobody has written yet joins the list on the day it is due, not before.
 function toSend(){return D.c.map(contactNext).filter(function(n){return n&&n.kind==='send'&&open(bizOf(n.c))&&(n.on<=today()||draftFor(n.c)||!sentTo(n.c).length);}).sort(function(x,y){return (x.on||'9')<(y.on||'9')?-1:(x.on||'9')>(y.on||'9')?1:x.c.id-y.c.id;});}
 function when(on){return !on?'No date yet':on===today()?'Today':on<today()?'Late, '+fmt(on):fmt(on,1);}
+// Everyone who used the unsubscribe link since the last Got it.
+function unsubs(){return D.c.filter(function(c){return c.unsubscribed_at&&new Date(c.unsubscribed_at)>new Date(D.s.unsubs_seen_at);}).sort(function(x,y){return new Date(y.unsubscribed_at)-new Date(x.unsubscribed_at);});}
+function news(){
+  var l=unsubs();
+  return l.length?'<section class="news" aria-label="New unsubscribes"><div>'+l.slice(0,5).map(function(c){var b=bizOf(c);return '<p><b>'+esc(c.name)+'</b> at <a href="#b/'+b.id+'">'+esc(b.name)+'</a> unsubscribed '+esc(clock(c.unsubscribed_at))+'</p>';}).join('')+(l.length>5?'<p>And '+(l.length-5)+' more</p>':'')+
+    '<p class="small">'+(l.length===1?'This person is blocked for good. Everyone else at the company is':'They are blocked for good. Everyone else at those companies is')+' on hold until you decide.</p></div>'+btn('seen','','Got it')+'</section>':'';
+}
 function shell(tab,body){
   function a(id,t,n){return '<a href="#'+id+'"'+(tab===id?' aria-current="page"':'')+'>'+t+(n?' <span class="num">'+n+'</span>':'')+'</a>';}
   return '<div class="head">'+(tab?'<h1>Outreach CRM</h1>':'<div class="t">Outreach CRM</div>')+
     '<nav class="tabs" aria-label="CRM">'+a('pipeline','Pipeline')+a('calendar','Calendar')+a('review','Review',toReview().length)+a('send','Send',toSend().filter(function(n){return n.on&&n.on<=today();}).length)+a('emails','Sent')+'</nav>'+
-    '<div class="acts"><button type="button" class="btn secondary" data-act="addBiz"><span>Add <span class="xs">a </span>business</span></button><button type="button" class="btn secondary" data-act="log"><span>Log <span class="xs">a sent </span>email</span></button></div></div>'+body;
+    '<div class="acts"><button type="button" class="btn secondary" data-act="addBiz"><span>Add <span class="xs">a </span>business</span></button><button type="button" class="btn secondary" data-act="log"><span>Log <span class="xs">a sent </span>email</span></button></div></div>'+news()+body;
 }
 // One slot per email in the sequence: sent, planned, written, or nothing yet.
 function slot(c,n){
   var e=mails(c).filter(function(x){return x.step===n;})[0];
   return !e?'<span class="slot"><span class="sr">Not written</span></span>':
     e.sent_on?'<span class="slot sent"><span class="sr">Sent </span>'+esc(fmt(e.sent_on))+'</span>':
+    c.status==='stopped'?'<span class="slot"><span class="sr">Will not go out</span></span>':
     e.planned_on?'<span class="slot plan"><span class="sr">Planned </span>'+esc(fmt(e.planned_on))+'</span>':'<span class="slot draft">Written</span>';
 }
 function standing(c){
@@ -527,7 +560,7 @@ function queue(tab,l,id,group,acts,rail,top,empty){
   var at=l.findIndex(function(c){return c.id===id;}),picked=at>-1,last;
   if(!picked)at=id?Math.min(F.at||0,l.length-1):0;
   F.at=at;
-  var c=l[at],b=bizOf(c),d=draftFor(c),t=d?full(d):'',cut=t.indexOf('\nRespectfully');
+  var c=l[at],b=bizOf(c),d=draftFor(c);
   if(id&&!picked)history.replaceState(null,'','#'+tab+'/'+c.id);
   function step(n,k,label){return l[n]?'<a class="icon-btn" id="'+k+'" href="#'+tab+'/'+l[n].id+'" aria-label="'+label+'">'+chev(k==='qprev')+'</a>':'<span class="icon-btn" id="'+k+'" aria-disabled="true">'+chev(k==='qprev')+'</span>';}
   return shell(tab,'<div class="queue'+(id?' picked':'')+'"><nav class="ql" data-tab="'+tab+'" aria-label="'+(tab==='send'?'Emails ready to send':'Emails waiting for your OK')+'">'+(top||'')+
@@ -538,7 +571,7 @@ function queue(tab,l,id,group,acts,rail,top,empty){
       '<div class="pos"><span class="num">'+(at+1)+' of '+l.length+'</span>'+step(at-1,'qprev','Previous email')+step(at+1,'qnext','Next email')+'</div><div class="acts">'+acts(c,d)+'</div></div>'+
     '<div class="rbody" tabindex="0" role="region" aria-label="Email to '+esc(c.name)+'"><div><dl class="env"><dt>To</dt><dd>'+esc(c.name)+(c.title?', '+esc(c.title):'')+'<br><span class="muted mail">'+esc(c.email)+'</span></dd>'+
       (d&&d.planned_on?'<dt>Send on</dt><dd>'+esc(fmt(d.planned_on,1))+(d.step>1?', email '+d.step+' of '+MAX_EMAILS:'')+'</dd>':'')+(d?'<dt>Subject</dt><dd class="subj">'+esc(d.subject||'No subject')+'</dd>':'')+'</dl>'+
-      (t?'<div class="text">'+esc(cut>-1?t.slice(0,cut).trimEnd():t)+(cut>-1?'\n\n<span class="sig">'+esc(t.slice(cut).trim())+'</span>':'')+'</div>'+then(c,d):'<p class="muted">Email '+(d?d.step:sentTo(c).length+1)+' is not written yet</p>')+'</div>'+
+      (d&&d.body?'<div class="paper">'+html(d)+'</div>'+then(c,d):'<p class="muted">Email '+(d?d.step:sentTo(c).length+1)+' is not written yet</p>')+'</div>'+
     '<aside class="rail" aria-label="About this contact">'+(c.status_note?'<p><b>'+esc(c.status_note)+'</b></p>':'')+rail(c,d,b)+
       (people(b).length>1?'<div><h3>Also at '+esc(b.name)+'</h3>'+people(b).filter(function(x){return x.id!==c.id;}).map(function(x){return '<p class="also">'+esc(x.name)+' '+standing(x)+(x.status_note?'<br><span class="muted">'+esc(x.status_note)+'</span>':'')+'</p>';}).join('')+'</div>':'')+
       (b.about?'<div><h3>Why them</h3><p>'+esc(b.about)+'</p></div>':'')+(c.notes?'<div><h3>Research notes</h3><p>'+esc(c.notes)+'</p></div>':'')+'</aside></div></section></div>');
@@ -549,8 +582,8 @@ function then(c,d){
   return l.length?'<section class="then"><h3>If nobody answers</h3>'+l.map(function(e){return '<article><p class="muted">Email '+e.step+(e.planned_on?', '+esc(fmt(e.planned_on,1)):'')+'</p><h4>'+esc(e.subject||'No subject')+'</h4><div class="text">'+esc((e.body||'').split('\nRespectfully')[0].trim())+'</div>'+link('edit',e.id,'Change')+'</article>';}).join('')+'</section>':'';
 }
 // No mailing address, no send button: US law requires one in every cold email.
-function opener(c,d,cls){return !D.s.mailing_address?btn('address','','Add a mailing address',cls):'<a class="btn '+cls+'" data-act="opened" data-id="'+c.id+'" target="_blank" rel="noopener noreferrer" href="'+esc(outlook(c,d))+'">Open in Outlook</a>';}
-function addressNote(){return D.s.mailing_address?'Mailing address on every email: '+esc(D.s.mailing_address)+'<br>'+link('address','','Change it'):'<b>Add a mailing address before you send.</b> US law requires one in every cold email. Use a PO box or a private mailbox, not your home.<br>'+link('address','','Add it');}
+function opener(c,cls){return !D.s.mailing_address?btn('address','','Add a mailing address',cls):btn('opened',c.id,'Open in Outlook',cls);}
+function addressNote(){return D.s.mailing_address?'In the footer of every email: '+esc(footer())+'<br>'+link('address','','Change it'):'<b>Add a mailing address before you send.</b> US law requires one in every cold email. Use a PO box or a private mailbox, not your home.<br>'+link('address','','Add it');}
 function review(id){
   return queue('review',toReview(),id,function(c){var d=draftFor(c);return d&&d.planned_on?'Week of '+esc(fmt(monday(d.planned_on))):'No date yet';},
     function(c){return btn('ok',c.id,'OK to email','')+btn('hold',c.id,'Hold')+btn('reject',c.id,'Do not email','danger');},
@@ -566,9 +599,9 @@ function send(id){
     function(c,d){
       if(!d||!d.body)return btn('logTo',c.id,'Log email '+(d?d.step:sentTo(c).length+1)+' as sent','');
       var opened=F.opened===c.id,cls=opened?'secondary':'';
-      return opener(c,d,cls)+btn('sent',d.id,'I sent it',opened?'':'secondary');},
-    function(c,d){return (d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
-      '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+link('copy',d.id,'Copy text'):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
+      return opener(c,cls)+btn('sent',d.id,'I sent it',opened?'':'secondary');},
+    function(c,d){return (d&&d.body?'<p>Open in Outlook also copies this email. In Outlook, click in the message, paste it and send.</p>':'')+(d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
+      '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+(D.s.mailing_address?link('copy',d.id,'Copy the email'):''):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
     '<div class="plan"><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div><div class="plan">'+addressNote()+'</div>',
     '<p>No emails are ready to send. OK them on Review first.</p>'+(toReview().length?'<a class="btn" href="#review">Go to Review</a>':''));
 }
@@ -608,25 +641,26 @@ function emails(){
       '<div class="empty"><p>No emails logged as sent yet</p>'+(toSend().length?'<a class="btn secondary" href="#send">Go to Send</a>':'<a class="btn secondary" href="#review">Go to Review</a>')+'</div>')+'</section>');
 }
 
+// The link can only carry plain text, so the logo, footer and unsubscribe link travel by copy and paste.
 // login_hint opens the 413 mailbox even when the browser is signed in to another Microsoft account.
-function outlook(c,d){return 'https://outlook.office.com/mail/deeplink/compose?login_hint=chase%40413solution.com&to='+encodeURIComponent(c.email)+'&subject='+encodeURIComponent(d.subject||'')+'&body='+encodeURIComponent(full(d));}
+function outlook(c,d){return 'https://outlook.office.com/mail/deeplink/compose?login_hint=chase%40413solution.com&to='+encodeURIComponent(c.email)+'&subject='+encodeURIComponent(d.subject||'');}
 // One line per email. Open it to read the draft and act on it.
 function emailRow(c,i,at,main){
-  var e=mails(c).filter(function(x){return x.step===i;})[0],s=sentTo(c),last=s[s.length-1],next=draftFor(c)===e;
+  var e=mails(c).filter(function(x){return x.step===i;})[0],s=sentTo(c),last=s[s.length-1],next=draftFor(c)===e,off=c.status==='stopped';
   if(!e)return '<li class="nil"><span class="slot">'+i+'</span><span>Not written</span></li>';
   var acts=e.sent_on?(e===last?btn('answer',e.id,e.reply_kind?'Change the answer':'Log their answer',main&&!e.reply_kind&&!draftFor(c)?'':'secondary'):'')+(e.reply_kind?'':link('sent',e.id,'Fix the date')):
-    (c.status==='ok'&&next?opener(c,e,main?'':'secondary')+btn('sent',e.id,'I sent it'):'')+link('copy',e.id,'Copy text')+link('edit',e.id,'Change the wording or date');
-  return '<li id="e'+e.id+'"><details'+(at?at===e.id?' open':'':main&&e===(draftFor(c)||last)?' open':'')+'><summary><span class="slot '+(e.sent_on?'sent':e.planned_on?'plan':'draft')+'"><span class="sr">Email </span>'+i+'</span><span class="on">'+(e.sent_on?'Sent '+esc(fmt(e.sent_on)):e.planned_on?esc(fmt(e.planned_on,1)):'No date yet')+'</span><span class="subj">'+esc(e.subject||'No subject')+'</span>'+chev()+'</summary><div class="em">'+
+    (c.status==='ok'&&next?opener(c,main?'':'secondary')+btn('sent',e.id,'I sent it'):'')+(off||!D.s.mailing_address?'':link('copy',e.id,'Copy the email'))+link('edit',e.id,'Change the wording or date');
+  return '<li id="e'+e.id+'"><details'+(at?at===e.id?' open':'':main&&e===(draftFor(c)||last)?' open':'')+'><summary><span class="slot '+(e.sent_on?'sent':off?'':e.planned_on?'plan':'draft')+'"><span class="sr">Email </span>'+i+'</span><span class="on">'+(e.sent_on?'Sent '+esc(fmt(e.sent_on)):off?'Will not go out':e.planned_on?esc(fmt(e.planned_on,1)):'No date yet')+'</span><span class="subj">'+esc(e.subject||'No subject')+'</span>'+chev()+'</summary><div class="em">'+
     (e.reply_kind?'<div class="answer">'+pill(e.reply_kind,REPLY[e.reply_kind][0])+' '+esc(fmt(e.reply_on))+(e.reply_note?'<br>'+esc(e.reply_note):'')+'</div>':'')+
-    (e.body?'<pre>'+esc(full(e))+'</pre>':'<p class="muted">No text saved</p>')+'<div class="acts">'+acts+'</div></div></details></li>';
+    (e.body?'<div class="paper">'+html(e)+'</div>':'<p class="muted">No text saved</p>')+'<div class="acts">'+acts+'</div></div></details></li>';
 }
 function personCard(c,main,at){
   var s=sentTo(c),last=s[s.length-1],n=contactNext(c);
   return '<article class="person"><div class="top"><div><h2>'+esc(c.name)+'</h2>'+(c.title?'<div>'+esc(c.title)+'</div>':c.kind==='department'?'<div class="muted">Shared inbox</div>':'')+'<div class="small mail">'+(c.email?esc(c.email):'<span class="over">No email address</span>')+'</div></div><div>'+standing(c)+'</div></div>'+
-    (c.status_note?'<p class="small muted">'+esc(c.status_note)+'</p>':'')+
+    (c.unsubscribed_at?'<p class="small muted">Unsubscribed '+esc(clock(c.unsubscribed_at))+'</p>':c.status_note?'<p class="small muted">'+esc(c.status_note)+'</p>':'')+
     (mails(c).length?'<ol class="seq">'+STEPS.map(function(i){return emailRow(c,i,at,main);}).join('')+'</ol>':'<p class="small muted">No emails written yet</p>')+
     (c.notes?'<details><summary>Research notes</summary><p class="small">'+esc(c.notes)+'</p></details>':'')+
-    '<div class="acts foot">'+(c.status!=='ok'&&c.email&&!s.some(function(e){return e.reply_kind==='opt_out';})?btn('ok',c.id,'OK to email',main&&c.status==='review'?'':'secondary'):'')+(n&&n.kind==='send'&&!draftFor(c)?btn('logTo',c.id,'Log email '+(last?last.step+1:1)+' as sent'):'')+
+    '<div class="acts foot">'+(c.status!=='ok'&&c.email&&!c.unsubscribed_at&&!s.some(function(e){return e.reply_kind==='opt_out';})?btn('ok',c.id,'OK to email',main&&c.status==='review'?'':'secondary'):'')+(n&&n.kind==='send'&&!draftFor(c)?btn('logTo',c.id,'Log email '+(last?last.step+1:1)+' as sent'):'')+
     '<div class="quiet">'+(c.status==='ok'||c.status==='review'?link('hold',c.id,'Hold'):'')+link('editC',c.id,'Edit')+source(c,'Source')+(c.status==='ok'||c.status==='review'?link('reject',c.id,'Do not email','danger'):'')+(s.length?'':link('rmC',c.id,'Remove','danger'))+'</div></div></article>';
 }
 // What is known about the company. Anything not found says Unknown.
@@ -715,6 +749,8 @@ async function logSent(c,on,subject){
 }
 async function setStatus(id,status,note){await db(sb.from('crm_contacts').update({status:status,status_note:note||null}).eq('id',id));}
 
+function opened(id){F.opened=Number(id);document.querySelectorAll('.rbar .acts .btn').forEach(function(x){x.classList.toggle('secondary',x.getAttribute('data-act')!=='sent');});}
+
 var ACT={
   undo:async function(){var u=toast.undo;if(u){toast.undo=null;await u();}},
   retry:function(){location.reload();},
@@ -743,8 +779,19 @@ var ACT={
     form('What did '+c.name+' say?',[{n:'reply_kind',l:'Their answer',t:'radio',v:e.reply_kind,o:Object.keys(REPLY).map(function(k){return [k].concat(REPLY[k]);})},{n:'reply_on',l:'Date',t:'date',req:1,v:e.reply_on||today(),max:today()},{n:'reply_note',l:'In their words, or a short note',t:'area',rows:3,v:e.reply_note}],
       async function(v){await db(sb.from('crm_emails').update(v).eq('id',e.id));return 'Answer logged.';});},
   edit:function(id){var e=by(id,D.e);form('Change this email',[{n:'subject',l:'Subject',v:e.subject},{n:'body',l:'Email',t:'area',rows:14,v:e.body},{n:'planned_on',l:'Planned send date',t:'date',v:e.planned_on}],async function(v){await db(sb.from('crm_emails').update(v).eq('id',e.id));});},
-  copy:async function(id){try{await navigator.clipboard.writeText(full(by(id,D.e)));if($('rh'))ACT.opened(by(id,D.e).contact_id);toast('Copied.');}catch(e){toast('Your browser blocked the copy. Select the text instead.',1);}},
-  opened:function(id){F.opened=Number(id);document.querySelectorAll('.rbar .acts .btn').forEach(function(x){x.classList.toggle('secondary',x.getAttribute('data-act')!=='sent');});},
+  copy:function(id){var e=by(id,D.e);copyMail(e);if($('rh'))opened(e.contact_id);toast('Copied with the logo, footer and unsubscribe link.');},
+  opened:async function(id){
+    var c=by(id,D.c),d=draftFor(c),w,now;
+    copyMail(d);
+    // The tab has to open during the click. It goes on to Outlook once the database confirms nobody unsubscribed in the meantime.
+    w=window.open('','_blank');
+    if(!w)throw new Error('Your browser blocked the new tab. Allow pop-ups for this page and try again.');
+    try{now=(await db(sb.from('crm_contacts').select('status').eq('id',c.id)))[0];}catch(e){w.close();throw e;}
+    if(!now||now.status!=='ok'){w.close();await done();toast(c.name+' can no longer be emailed.',1);return;}
+    w.opener=null;w.location.href=outlook(c,d);
+    opened(c.id);toast('Copied. Paste it into the Outlook message.');
+  },
+  seen:async function(){await db(sb.from('crm_settings').update({unsubs_seen_at:unsubs()[0].unsubscribed_at}).eq('id',1));await done();},
   ok:async function(id){var was=by(id,D.c);await setStatus(id,'ok');await done();var c=by(id,D.c);
     // The database refuses anyone on the do-not-email list.
     if(c.status!=='ok')toast(c.name+' was not approved. '+(c.status_note||''),1);
@@ -765,19 +812,20 @@ var ACT={
     form('Move the dates',[{html:'<p>Moves every email that has not gone out, so the first one goes on the day you pick. The order and the gaps stay the same.</p>'},{n:'on',l:'First day',t:'date',req:1,v:live<today()?today():live,min:today()}],
       async function(v){var on=v.on,w=day(on).getDay();if(w%6===0)on=plus(on,w?2:1);var n=wd(on)-wd(live);
         await saveDates(l,function(e){return wday(wd(e.planned_on)+n);});return 'Dates moved. The first one is '+fmt(on,1)+'.';},'Move them');},
-  address:function(){form('Mailing address for your emails',[{n:'mailing_address',l:'Mailing address',t:'area',rows:2,req:1,v:D.s.mailing_address,hint:'A PO box or a registered private mailbox works. It prints under your website in every email, so do not use your home.'}],
+  address:function(){form('Mailing address for your emails',[{n:'mailing_address',l:'Mailing address',t:'area',rows:5,req:1,v:D.s.mailing_address,hint:'A PO box or a registered private mailbox works. It prints in the footer of every email, so do not use your home.'}],
     async function(v){await db(sb.from('crm_settings').update(v).eq('id',1));return 'Saved. It is on every email now.';});},
   xlsx:async function(){
     if(!window.XLSX)await new Promise(function(ok,no){var s=document.createElement('script');s.src='/assets/vendor/xlsx.full.min.js';s.onload=ok;s.onerror=function(){no(new Error('Could not load the Excel tool.'));};document.head.appendChild(s);});
     var w=XLSX.utils.book_new(),add=function(n,rows){XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(rows),n);};
     add('Businesses',D.b.map(function(b){return {Business:b.name,Type:b.segment,Locations:b.locations,'Top states':(b.profile||{}).states,'Insurance company':(b.profile||{}).insurer||'Unknown','About the insurance':(b.profile||{}).insurer_note,Broker:(b.profile||{}).broker||'Unknown','About the broker':(b.profile||{}).broker_note,Stage:stageName(b.stage),'Next step':b.next_step,By:b.next_step_on,'Deal value':b.deal_value,'Why them':b.about};}));
-    add('Contacts',D.c.map(function(c){return {Business:bizOf(c).name,Name:c.name,Kind:c.kind,Title:c.title,Email:c.email,Status:STATUS[c.status],Note:c.status_note,Run:c.run,Source:c.source_url,Research:c.notes};}));
-    add('Emails',D.e.map(function(e){var c=by(e.contact_id,D.c);return {Business:bizOf(c).name,To:c.name,Address:c.email,Email:e.step,Planned:e.planned_on,Sent:e.sent_on,Subject:e.subject,Answer:e.reply_kind?REPLY[e.reply_kind][0]:'',Answered:e.reply_on,Note:e.reply_note,Text:full(e)};}));
+    add('Contacts',D.c.map(function(c){return {Business:bizOf(c).name,Name:c.name,Kind:c.kind,Title:c.title,Email:c.email,Status:STATUS[c.status],Note:c.status_note,Unsubscribed:c.unsubscribed_at?new Date(c.unsubscribed_at).toLocaleString('en-US'):'',Run:c.run,Source:c.source_url,Research:c.notes};}));
+    add('Emails',D.e.map(function(e){var c=by(e.contact_id,D.c);return {Business:bizOf(c).name,To:c.name,Address:c.email,Email:e.step,Planned:e.planned_on,Sent:e.sent_on,Subject:e.subject,Answer:e.reply_kind?REPLY[e.reply_kind][0]:'',Answered:e.reply_on,Note:e.reply_note,Text:text(e)};}));
     XLSX.writeFile(w,'413-outreach-crm-'+today()+'.xlsx');}
 };
 
 var busy;
 document.addEventListener('click',async function(ev){
+  if(ev.target.closest('.paper a')){ev.preventDefault();toast('Links are switched off here. They work in the email itself.');return;}
   var t=ev.target.closest('[data-act]'),row=ev.target.closest('.rec .b');
   if(!t){if(row&&!ev.target.closest('a')&&!String(getSelection()))location.hash=row.getAttribute('data-go');return;}
   // One action at a time: a second click would land on the next email.
@@ -801,6 +849,12 @@ document.addEventListener('keydown',function(ev){
   var a=ev.key==='ArrowRight'?$('qnext'):ev.key==='ArrowLeft'?$('qprev'):null;
   if(!a||!a.href||ev.metaKey||ev.ctrlKey||ev.altKey||$('dlg').open||/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))return;
   ev.preventDefault();location.hash=a.getAttribute('href');
+});
+// Someone can unsubscribe while this page sits open, so look again on every return to it.
+document.addEventListener('visibilitychange',async function(){
+  if(document.hidden||!sb||busy||$('dlg').open)return;
+  var r=await sb.from('crm_contacts').select('id',{count:'exact',head:true}).not('unsubscribed_at','is',null);
+  if(r.count>D.c.filter(function(c){return c.unsubscribed_at;}).length)await done();
 });
 window.addEventListener('hashchange',function(){render().catch(function(e){toast(e.message,1);});});
 
