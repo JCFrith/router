@@ -1,5 +1,5 @@
 // An outreach email as it goes out: the stored text, then the logo, the mailing address and the person's own unsubscribe link.
-// The CRM page shows and copies it, api/send.js sends it. One file, so what Chase reads is what goes out.
+// The CRM page shows and copies it, api/send.js sends it. One file, so the email on the page is the email that goes out.
 (function (root) {
   var SITE = 'https://tools.413solution.com';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
