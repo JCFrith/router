@@ -149,7 +149,7 @@ th{font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
 .ql{overflow-y:auto;border-right:1px solid var(--c-line);padding:0 12px 24px 0;margin-left:-12px;scrollbar-width:thin}
 .ql h2{position:sticky;top:0;background:var(--c-bg);padding:16px 12px 8px;font-size:13px;font-weight:500;color:var(--c-muted);z-index:1}
 .ql .plan{padding:16px 12px 0;font-size:13px;line-height:20px;color:var(--c-muted)}
-.ql .plan .btn{margin-top:8px}
+.ql .plan .btn{margin-top:8px} .ql .plan.late{color:var(--c-danger)}
 .ql ul{list-style:none;margin:0;padding:0}
 .ql a{scroll-margin:48px 0 8px;display:block;padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--c-text);font-size:14px;line-height:20px}
 .ql a:focus-visible{outline-offset:-2px}
@@ -577,6 +577,12 @@ function direct(c,d){return !!(Platform.config.mail&&Platform.role==='owner'&&D.
 // No mailing address, no send button: US law requires one in every cold email.
 function opener(c,cls){return !D.s.mailing_address?btn('address','','Add a mailing address',cls):btn('opened',c.id,'Open in Outlook',cls);}
 function addressNote(){return D.s.mailing_address?'In the footer of every email: '+esc(Mail.footer(D.s.mailing_address))+'<br>'+link('address','','Change it'):'<b>Add a mailing address before you send.</b> US law requires one in every cold email. Use a PO box or a private mailbox, not your home.<br>'+link('address','','Add it');}
+// A scheduled check reads the inbox and logs answers and bounces. If it stops working, say so: a missed no would get another email.
+function replyNote(){
+  if(!D.e.some(function(e){return e.sent_on;}))return '';
+  var t=D.s.replies_checked_at,late=!t||Date.now()-new Date(t)>72*36e5;
+  return '<div class="plan'+(late?' late':'')+'">'+(t?'Inbox last checked for replies '+esc(clock(t))+'.':'The inbox has not been checked for replies yet.')+(late?' Look there yourself before you send a follow-up.':'')+'</div>';
+}
 function review(id){
   return queue('review',toReview(),id,function(c){var d=draftFor(c);return d&&d.planned_on?'Week of '+esc(fmt(monday(d.planned_on))):'No date yet';},
     function(c){return btn('ok',c.id,'OK to email','')+btn('hold',c.id,'Hold')+btn('reject',c.id,'Do not email','danger');},
@@ -596,7 +602,7 @@ function send(id){
       return opener(c,cls)+btn('sent',d.id,'I sent it',opened?'':'secondary');},
     function(c,d){return (d&&d.body?'<p>'+(direct(c,d)?signedIn()?'Send emails this to '+esc(c.name)+' from chase@413solution.com right away. It cannot be undone.':'Sign in to Microsoft, then this button sends the email. Nothing goes out until you press Send.':'Open in Outlook also copies this email. In Outlook, click in the message, paste it and send.')+'</p>':'')+(d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
       '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+(direct(c,d)?link('opened',c.id,'Open in Outlook instead')+link('sent',d.id,'Mark as sent'):D.s.mailing_address?link('copy',d.id,'Copy the email'):''):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
-    '<div class="plan"><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div><div class="plan">'+addressNote()+'</div>',
+    '<div class="plan"><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div>'+replyNote()+'<div class="plan">'+addressNote()+'</div>',
     '<p>No emails are ready to send. OK them on Review first.</p>'+(toReview().length?'<a class="btn" href="#review">Go to Review</a>':''));
 }
 

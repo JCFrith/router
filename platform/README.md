@@ -99,6 +99,10 @@ Until both variables above are set, the CRM keeps its copy and paste flow.
 
 Do not add the Application permission `Mail.Send`. It would let the app send from every mailbox in the tenant.
 
+## Spotting replies
+
+A scheduled check outside this repository reads the 413 inbox on weekdays. It logs answers and bounces on `crm_emails` (the database rules then stop the person's remaining emails) and sets `crm_settings.replies_checked_at` once it has been through the whole inbox. The CRM's Send tab shows that time, and turns red after 72 hours without a check.
+
 ## Adding a tool
 
 1. Add an entry to `assets/tools.json`: `id`, `name`, `description`, `icon`, `path`, `roles` (or `"adminOnly": true`), `status` (`live` or `coming-soon`).
