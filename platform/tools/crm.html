@@ -165,6 +165,7 @@ th{font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
 .rail{font-size:14px;line-height:20px}
 .rail h3{font-size:13px;font-weight:500;color:var(--c-muted);margin-bottom:4px}
 .rail>*+*{margin-top:20px}
+.rail .also+.also{margin-top:12px}
 .rail .quiet{flex-direction:column;align-items:flex-start}
 .back{display:inline-flex;align-items:center;gap:4px;font-size:14px;min-height:36px;text-decoration:none}
 .queue .back{display:none}
@@ -468,8 +469,8 @@ function queue(tab,l,id,group,acts,rail,top,empty){
     '<div class="rbody" tabindex="0" role="region" aria-label="Email to '+esc(c.name)+'"><div><dl class="env"><dt>To</dt><dd>'+esc(c.name)+(c.title?', '+esc(c.title):'')+'<br><span class="muted mail">'+esc(c.email)+'</span></dd>'+
       (d?'<dt>Subject</dt><dd class="subj">'+esc(d.subject||'No subject')+'</dd>':'')+'</dl>'+
       (d&&d.body?'<div class="text">'+esc(cut>-1?d.body.slice(0,cut).trimEnd():d.body)+(cut>-1?'\n\n<span class="sig">'+esc(d.body.slice(cut).trim())+'</span>':'')+'</div>':'<p class="muted">Email '+(d?d.step:sentTo(c).length+1)+' is not written yet</p>')+'</div>'+
-    '<aside class="rail" aria-label="About this contact">'+rail(c,d,b)+
-      (people(b).length>1?'<div><h3>Also at '+esc(b.name)+'</h3>'+people(b).filter(function(x){return x.id!==c.id;}).map(function(x){return '<p>'+esc(x.name)+'<br><span class="muted">'+standing(x)+'</span></p>';}).join('')+'</div>':'')+
+    '<aside class="rail" aria-label="About this contact">'+(c.status_note?'<p><b>'+esc(c.status_note)+'</b></p>':'')+rail(c,d,b)+
+      (people(b).length>1?'<div><h3>Also at '+esc(b.name)+'</h3>'+people(b).filter(function(x){return x.id!==c.id;}).map(function(x){return '<p class="also">'+esc(x.name)+' '+standing(x)+(x.status_note?'<br><span class="muted">'+esc(x.status_note)+'</span>':'')+'</p>';}).join('')+'</div>':'')+
       (b.about?'<div><h3>Why them</h3><p>'+esc(b.about)+'</p></div>':'')+(c.notes?'<div><h3>Research notes</h3><p>'+esc(c.notes)+'</p></div>':'')+'</aside></div></section></div>');
 }
 function review(id){
