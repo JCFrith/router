@@ -24,21 +24,23 @@ tools/                one page per tool
   next-tool.html      coming-soon placeholder
 assets/
   auth.js             shared gate, top bar, Platform.api() helper
+  mail.js             layout of an outreach email (logo, footer, unsubscribe link), used by crm.html and api/send.js
   tools.json          the tool list the hub renders from
   topbar.css          brand variables + top bar (re-theme here)
   styles.css          platform page styles
   logo-email.png      logo in outreach emails, on white so it survives dark mode. Sent emails load it, so never move it
   vendor/             supabase-js 2.39.7, Leaflet 1.9.4, SheetJS 0.18.5 (pinned copies, no CDN)
 api/
-  config.js           GET  public: Supabase URL, anon key, REQUIRE_SIGNIN
+  config.js           GET  public: Supabase URL, anon key, REQUIRE_SIGNIN, whether the CRM can send email
   me.js               GET/PUT own profile, POST {action:"password_changed"}
+  send.js             POST send one saved outreach email from the 413 mailbox (Owner only)
   unsubscribe.js      GET/POST public page behind the link in every outreach email (/unsubscribe/<code>)
   admin/users.js      GET list, POST create
   admin/reset.js      POST temp password or recovery email
   admin/status.js     POST disable / enable
   admin/remove.js     POST hard delete (typed email confirmation)
   admin/role.js       POST change role (Owner only)
-lib/                  server helpers shared by /api (not routes)
+lib/                  server helpers shared by /api (not routes), and send.test.js: node --test platform/lib/send.test.js
 supabase/migrations/  SQL applied to the Supabase project
 supabase/tests/       SQL checks to run against a scratch database, each rolls back
 vercel.json           security headers, blocks /lib and /supabase from being served
@@ -50,6 +52,7 @@ vercel.json           security headers, blocks /lib and /supabase from being ser
 - `SUPABASE_ANON_KEY` (the publishable key)
 - `SUPABASE_SERVICE_KEY` (server only; set it in the Vercel dashboard, never commit it)
 - `REQUIRE_SIGNIN` (default `true`; ignored in production, where the gate is always on)
+- `MS_TENANT_ID`, `MS_CLIENT_ID` (Production only; IDs, not secrets). Turn on the CRM's Send button. See below.
 
 ## Roles
 
@@ -81,6 +84,21 @@ The first Owner for this build is `chase@413solution.com` (set by `supabase/migr
 - Authentication > Sign In / Providers > Allow new users to sign up: **off** (only admin-created accounts).
 - Authentication > URL Configuration > Redirect URLs: add `https://tools.413solution.com/reset.html` (production domain; 413-platform.vercel.app redirects there).
 - Email delivery: Supabase's built-in mailer is rate-limited and meant for testing. For reliable invite and recovery emails, configure custom SMTP.
+
+## Sending outreach email
+
+`api/send.js` sends through Microsoft Graph as `chase@413solution.com`. There is no stored password or key: Microsoft trusts the short-lived identity token Vercel gives the production site.
+Until both variables above are set, the CRM keeps its copy and paste flow.
+
+1. Microsoft Entra admin center > App registrations > New registration, single tenant.
+2. Certificates & secrets > Federated credentials > Add credential > Other issuer:
+   - Issuer `https://oidc.vercel.com/413solution`
+   - Subject `owner:413solution:project:413-platform:environment:production`
+   - Audience `https://vercel.com/413solution`
+3. API permissions > Microsoft Graph > Application permissions > `Mail.Send` > Grant admin consent. This covers every mailbox in the tenant. To limit it to one, skip this step and use RBAC for Applications in Exchange Online instead; do not do both.
+4. Set the two variables for Production and redeploy.
+
+Renaming the Vercel team or project changes the subject, and sending stops until step 2 is updated.
 
 ## Adding a tool
 

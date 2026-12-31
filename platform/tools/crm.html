@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="413 Solution outreach: review cold emails, send them, and follow each business from first email to signed deal."><link rel="icon" href="/assets/logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/topbar.css"><link rel="stylesheet" href="/assets/styles.css"><script src="/assets/vendor/supabase.js"></script>
 <script src="/assets/auth.js"></script>
+<script src="/assets/mail.js"></script>
 <title>Outreach CRM · 413 Solution Tools</title>
 <style>
 /* Hallmark · v2.0.0 · genre: modern-minimal · theme: brand · shape: app screen · redesign: full · signature: the five-slot email record */
@@ -415,19 +416,9 @@ function mails(c){return D.e.filter(function(e){return e.contact_id===c.id;});}
 function bizOf(c){return by(c.business_id,D.b);}
 function sentTo(c){return mails(c).filter(function(e){return e.sent_on;});}
 function draftFor(c){return mails(c).filter(function(e){return !e.sent_on;})[0];}
-// The email as it goes out: the stored text, then the logo, the mailing address and the person's own unsubscribe link.
-var SITE='https://tools.413solution.com';
-function footer(){return (D.s.mailing_address||'').split('\n').map(function(x){return x.trim();}).filter(Boolean).join(' | ');}
-function unsubUrl(e){return SITE+'/unsubscribe/'+by(e.contact_id,D.c).unsub_token;}
-function text(e){return (e.body||'').trim()+'\n\n'+footer()+'\nUnsubscribe: '+unsubUrl(e);}
-// Email apps ignore style sheets, so every style sits on its own tag.
-function html(e){
-  return '<div style="font-family:Aptos,Calibri,Arial,sans-serif;font-size:11pt;line-height:1.45">'+esc((e.body||'').trim()).split(/\n{2,}/).map(function(x){
-      return '<p style="margin:0 0 12pt">'+x.replace(/\n/g,'<br>').replace(/[\w.+-]+@[\w-]+\.[\w.-]*\w/g,'<a href="mailto:$&">$&</a>').replace(/\bwww\.[\w.-]*\w/g,'<a href="https://$&">$&</a>')+'</p>';}).join('')+
-    '<p style="margin:0 0 20pt"><img src="'+SITE+'/assets/logo-email.png" width="204" height="46" alt="413 Solution"></p>'+
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-top:1px solid #DDE2E7;padding:12px 0 0;text-align:center;font-size:9pt;line-height:1.6;color:#6B7680">'+
-    esc(footer())+'<br><a href="'+esc(unsubUrl(e))+'" style="color:#6B7680">Unsubscribe</a></td></tr></table></div>';
-}
+// The email as it goes out. The layout is in /assets/mail.js, shared with the server that sends it.
+function html(e){return Mail.html(e.body,D.s.mailing_address,by(e.contact_id,D.c).unsub_token);}
+function text(e){return Mail.text(e.body,D.s.mailing_address,by(e.contact_id,D.c).unsub_token);}
 // Browsers take formatted text only during a click, and Safari only while something is selected.
 function copyMail(e){
   var x=document.createElement('span'),sel=getSelection(),ok=false;
@@ -581,9 +572,11 @@ function then(c,d){
   var l=mails(c).filter(function(e){return !e.sent_on&&e.step>d.step;});
   return l.length?'<section class="then"><h3>If nobody answers</h3>'+l.map(function(e){return '<article><p class="muted">Email '+e.step+(e.planned_on?', '+esc(fmt(e.planned_on,1)):'')+'</p><h4>'+esc(e.subject||'No subject')+'</h4><div class="text">'+esc((e.body||'').split('\nRespectfully')[0].trim())+'</div>'+link('edit',e.id,'Change')+'</article>';}).join('')+'</section>':'';
 }
+// True when the site can send this one itself. Until Microsoft is set up, and as a fallback, emails are pasted into Outlook.
+function direct(c,d){return !!(Platform.config.mail&&Platform.role==='owner'&&D.s.mailing_address&&d&&d.body&&open(bizOf(c))&&!answered(c));}
 // No mailing address, no send button: US law requires one in every cold email.
 function opener(c,cls){return !D.s.mailing_address?btn('address','','Add a mailing address',cls):btn('opened',c.id,'Open in Outlook',cls);}
-function addressNote(){return D.s.mailing_address?'In the footer of every email: '+esc(footer())+'<br>'+link('address','','Change it'):'<b>Add a mailing address before you send.</b> US law requires one in every cold email. Use a PO box or a private mailbox, not your home.<br>'+link('address','','Add it');}
+function addressNote(){return D.s.mailing_address?'In the footer of every email: '+esc(Mail.footer(D.s.mailing_address))+'<br>'+link('address','','Change it'):'<b>Add a mailing address before you send.</b> US law requires one in every cold email. Use a PO box or a private mailbox, not your home.<br>'+link('address','','Add it');}
 function review(id){
   return queue('review',toReview(),id,function(c){var d=draftFor(c);return d&&d.planned_on?'Week of '+esc(fmt(monday(d.planned_on))):'No date yet';},
     function(c){return btn('ok',c.id,'OK to email','')+btn('hold',c.id,'Hold')+btn('reject',c.id,'Do not email','danger');},
@@ -598,10 +591,11 @@ function send(id){
       return (k&&k<today()?'<span class="over">'+esc(when(k))+'</span>':esc(when(k)))+(n>FIRST_PER_WEEK?'<br><span class="over">Over your limit of '+FIRST_PER_WEEK+' first emails a week</span>':'');},
     function(c,d){
       if(!d||!d.body)return btn('logTo',c.id,'Log email '+(d?d.step:sentTo(c).length+1)+' as sent','');
+      if(direct(c,d))return btn('mail',d.id,'Send','');
       var opened=F.opened===c.id,cls=opened?'secondary':'';
       return opener(c,cls)+btn('sent',d.id,'I sent it',opened?'':'secondary');},
-    function(c,d){return (d&&d.body?'<p>Open in Outlook also copies this email. In Outlook, click in the message, paste it and send.</p>':'')+(d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
-      '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+(D.s.mailing_address?link('copy',d.id,'Copy the email'):''):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
+    function(c,d){return (d&&d.body?'<p>'+(direct(c,d)?'Send emails this to '+esc(c.name)+' from chase@413solution.com right away. It cannot be undone.':'Open in Outlook also copies this email. In Outlook, click in the message, paste it and send.')+'</p>':'')+(d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
+      '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+(direct(c,d)?link('opened',c.id,'Open in Outlook instead')+link('sent',d.id,'Mark as sent'):D.s.mailing_address?link('copy',d.id,'Copy the email'):''):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
     '<div class="plan"><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div><div class="plan">'+addressNote()+'</div>',
     '<p>No emails are ready to send. OK them on Review first.</p>'+(toReview().length?'<a class="btn" href="#review">Go to Review</a>':''));
 }
@@ -649,7 +643,7 @@ function emailRow(c,i,at,main){
   var e=mails(c).filter(function(x){return x.step===i;})[0],s=sentTo(c),last=s[s.length-1],next=draftFor(c)===e,off=c.status==='stopped';
   if(!e)return '<li class="nil"><span class="slot">'+i+'</span><span>Not written</span></li>';
   var acts=e.sent_on?(e===last?btn('answer',e.id,e.reply_kind?'Change the answer':'Log their answer',main&&!e.reply_kind&&!draftFor(c)?'':'secondary'):'')+(e.reply_kind?'':link('sent',e.id,'Fix the date')):
-    (c.status==='ok'&&next?opener(c,main?'':'secondary')+btn('sent',e.id,'I sent it'):'')+(off||!D.s.mailing_address?'':link('copy',e.id,'Copy the email'))+link('edit',e.id,'Change the wording or date');
+    (c.status==='ok'&&next?direct(c,e)?btn('mail',e.id,'Send',main?'':'secondary')+link('opened',c.id,'Open in Outlook instead')+link('sent',e.id,'Mark as sent'):opener(c,main?'':'secondary')+btn('sent',e.id,'I sent it'):'')+(off||!D.s.mailing_address?'':link('copy',e.id,'Copy the email'))+link('edit',e.id,'Change the wording or date');
   return '<li id="e'+e.id+'"><details'+(at?at===e.id?' open':'':main&&e===(draftFor(c)||last)?' open':'')+'><summary><span class="slot '+(e.sent_on?'sent':off?'':e.planned_on?'plan':'draft')+'"><span class="sr">Email </span>'+i+'</span><span class="on">'+(e.sent_on?'Sent '+esc(fmt(e.sent_on)):off?'Will not go out':e.planned_on?esc(fmt(e.planned_on,1)):'No date yet')+'</span><span class="subj">'+esc(e.subject||'No subject')+'</span>'+chev()+'</summary><div class="em">'+
     (e.reply_kind?'<div class="answer">'+pill(e.reply_kind,REPLY[e.reply_kind][0])+' '+esc(fmt(e.reply_on))+(e.reply_note?'<br>'+esc(e.reply_note):'')+'</div>':'')+
     (e.body?'<div class="paper">'+html(e)+'</div>':'<p class="muted">No text saved</p>')+'<div class="acts">'+acts+'</div></div></details></li>';
@@ -733,12 +727,29 @@ function form(title,fields,save,label){
 var KIND={n:'kind',l:'Is this a person or a department?',t:'radio',v:'person',o:[['person','A person'],['department','A department or shared inbox']]};
 async function saveDates(l,f){await db(sb.from('crm_emails').upsert(l.map(function(e){return {contact_id:e.contact_id,step:e.step,planned_on:f(e)};}),{onConflict:'contact_id,step'}));}
 // Sending on another day than planned moves the rest of that company's dates by as much, so the gaps stay.
-async function markSent(e,on){
+async function shift(e,on){
   var n=e.planned_on?wd(on)-wd(e.planned_on):0,b=by(e.contact_id,D.c).business_id;
   var l=n?D.e.filter(function(x){return x!==e&&!x.sent_on&&x.planned_on&&x.planned_on>=e.planned_on&&by(x.contact_id,D.c).business_id===b;}):[];
-  await db(sb.from('crm_emails').update({sent_on:on}).eq('id',e.id));
   if(l.length)await saveDates(l,function(x){return wday(wd(x.planned_on)+n);});
-  return async function(){await db(sb.from('crm_emails').update({sent_on:null}).eq('id',e.id));if(l.length)await saveDates(l,function(x){return x.planned_on;});};
+  return async function(){if(l.length)await saveDates(l,function(x){return x.planned_on;});};
+}
+async function markSent(e,on){
+  await db(sb.from('crm_emails').update({sent_on:on}).eq('id',e.id));
+  var undo=await shift(e,on);
+  return async function(){await db(sb.from('crm_emails').update({sent_on:null}).eq('id',e.id));await undo();};
+}
+// On the Send tab, move on to the next person in the list.
+function nextUp(c){var l=toSend(),i=l.findIndex(function(n){return n.c===c;}),to=l[i+1]||l[i-1];
+  if(to&&/^#send/.test(location.hash))history.replaceState(null,'','#send/'+to.c.id);}
+// The server sends the saved draft and marks it sent. It refuses if the draft is not what this page shows, or already went out.
+async function deliver(e,c){
+  var r,late='';
+  try{r=await Platform.api('/api/send',{method:'POST',body:{id:e.id,to:c.email,subject:e.subject,body:e.body}});}
+  catch(x){await load();await render(true);throw x.status?x:new Error('The connection dropped. Look in Sent Items in Outlook before you send this one again.');}
+  nextUp(c);
+  try{await shift(e,r.sent_on);}catch(x){late=' The later dates for this business did not move: '+x.message;}
+  F.sentAt=Date.now();
+  return 'Sent to '+c.name+' at '+bizOf(c).name+'.'+late;
 }
 async function logSent(c,on,subject){
   var s=sentTo(c),step=s.length?s[s.length-1].step+1:1,d=mails(c).filter(function(e){return e.step===step;})[0];
@@ -772,9 +783,17 @@ var ACT={
   logTo:function(id){var c=by(id,D.c);form('Log an email to '+c.name,[{n:'on',l:'Date sent',t:'date',req:1,v:today(),max:today()},{n:'subject',l:'Subject'}],function(v){return logSent(c,v.on,v.subject);},'Log it');},
   sent:function(id){var e=by(id,D.e),c=by(e.contact_id,D.c),was=e.sent_on;
     if(was)return form('Fix the date',[{n:'on',l:'Date sent',t:'date',v:was,max:today(),hint:'Clear the date if it was not sent after all.'}],async function(v){await db(sb.from('crm_emails').update({sent_on:v.on}).eq('id',e.id));return v.on?'Marked as sent '+fmt(v.on)+'.':'Back to not sent.';});
-    var l=toSend(),i=l.findIndex(function(n){return n.c===c;}),to=l[i+1]||l[i-1];
-    if(to&&/^#send/.test(location.hash))history.replaceState(null,'','#send/'+to.c.id);
+    nextUp(c);
     return markSent(e,today()).then(function(undo){return done('Email '+e.step+' to '+c.name+' marked as sent today.',async function(){await undo();await back('send',c.id);});});},
+  mail:async function(id,t){
+    var e=by(id,D.e),c=by(e.contact_id,D.c),ask=F.opened===c.id?'You opened this one in Outlook. If you sent it there, cancel and mark it as sent instead.':
+      e.planned_on>today()?'This one is planned for '+fmt(e.planned_on,1)+'. Sending it today moves the rest of the dates for '+bizOf(c).name+' too.':'';
+    // The next person's email appears under the same button, so a stray second click right after a send does nothing.
+    if(Date.now()-F.sentAt<2000)return;
+    if(ask)return form('Send it to '+c.name+' now?',[{html:'<p>'+esc(ask)+'</p>'}],function(){return deliver(e,c);},'Send');
+    t.textContent='Sending';
+    await done(await deliver(e,c));
+  },
   answer:function(id){var e=by(id,D.e),c=by(e.contact_id,D.c);
     form('What did '+c.name+' say?',[{n:'reply_kind',l:'Their answer',t:'radio',v:e.reply_kind,o:Object.keys(REPLY).map(function(k){return [k].concat(REPLY[k]);})},{n:'reply_on',l:'Date',t:'date',req:1,v:e.reply_on||today(),max:today()},{n:'reply_note',l:'In their words, or a short note',t:'area',rows:3,v:e.reply_note}],
       async function(v){await db(sb.from('crm_emails').update(v).eq('id',e.id));return 'Answer logged.';});},
@@ -831,7 +850,7 @@ document.addEventListener('click',async function(ev){
   // One action at a time: a second click would land on the next email.
   if(busy||ev.detail>1)return;
   busy=true;t.setAttribute('aria-disabled','true');
-  try{await ACT[t.getAttribute('data-act')](t.getAttribute('data-id'));}catch(e){toast(e.message,1);}
+  try{await ACT[t.getAttribute('data-act')](t.getAttribute('data-id'),t);}catch(e){toast(e.message,1);}
   busy=false;t.removeAttribute('aria-disabled');
 });
 document.addEventListener('input',function(ev){if(ev.target.id==='q'){F.q=ev.target.value;$('biz').innerHTML=bizList();}});

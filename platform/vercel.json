@@ -84,7 +84,7 @@
       ]
     },
     {
-      "source": "/assets/(auth.js|tools.json|styles.css|topbar.css)",
+      "source": "/assets/(auth.js|mail.js|tools.json|styles.css|topbar.css)",
       "headers": [
         {
           "key": "Cache-Control",

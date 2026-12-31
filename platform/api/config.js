@@ -9,5 +9,7 @@ module.exports = (req, res) => {
     supabaseUrl: process.env.SUPABASE_URL || '',
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
     requireSignin,
+    // Turns on the CRM's Send button.
+    mail: !!(process.env.MS_TENANT_ID && process.env.MS_CLIENT_ID),
   }));
 };
