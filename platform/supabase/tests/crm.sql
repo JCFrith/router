@@ -61,6 +61,28 @@ begin
   assert pg_temp.stage('Zz Shop') = 'closed', 'nobody left to ask';
   assert (select closed_from from crm_businesses where name = 'Zz Shop') = 'emailed', 'funnel remembers where it closed';
 
+  -- The unsubscribe link stops the person for good, logs the answer and pauses coworkers.
+  perform * from crm_sync('[{"company":"Zz Cafe","first_name":"Una","last_name":"Sub","email":"una@cafe.test","approval":"approved","email_1_sent":"2026-12-01","email_2_sent":"2026-12-04"},
+    {"company":"Zz Cafe","first_name":"Col","last_name":"League","email":"col@cafe.test","approval":"approved"}]');
+  assert not crm_unsubscribe(gen_random_uuid()), 'unknown code changes nothing';
+  assert pg_temp.st('una@cafe.test') = 'ok', 'still ok before the click';
+  for i in 1..2 loop
+    assert (select crm_unsubscribe(unsub_token) from crm_contacts where email = 'una@cafe.test'), 'code works, twice';
+  end loop;
+  assert pg_temp.st('una@cafe.test') = 'stopped' and pg_temp.st('col@cafe.test') = 'hold', 'stopped, coworker waits';
+  assert (select string_agg(e.step || coalesce(e.reply_kind, '-'), ',' order by step) from crm_emails e join crm_contacts c on c.id = e.contact_id
+           where c.email = 'una@cafe.test') = '1-,2opt_out', 'logged on the last email sent';
+  update crm_contacts set status = 'ok' where email = 'una@cafe.test';
+  assert pg_temp.st('una@cafe.test') = 'stopped', 'cannot be set back';
+  update crm_contacts set email = 'una.new@cafe.test', status = 'ok' where email = 'una@cafe.test';
+  assert pg_temp.st('una.new@cafe.test') = 'stopped', 'a new address does not unblock the person';
+  insert into crm_contacts (business_id, name, email, status) select id, 'Una again', 'UNA@cafe.test', 'ok' from crm_businesses where name = 'Zz Cafe';
+  assert pg_temp.st('UNA@cafe.test') = 'stopped', 'adding the address again does not unblock it';
+  -- Never logged as sent: still blocked.
+  perform crm_unsubscribe(unsub_token) from crm_contacts where email = 'col@cafe.test';
+  assert pg_temp.st('col@cafe.test') = 'stopped', 'works without a logged email';
+  update crm_businesses set name = 'Cafe done' where name = 'Zz Cafe';
+
   -- Bad rows are reported and do not stop the rest.
   select string_agg(result, ' / ') into t from crm_sync('[{"email":"cy@bank.test","email_2_sent":"soon"},{"email":"nobody@zz.test"},{"email":"cy@bank.test","email_2_sent":"2027-01-13"}]');
   assert t like 'error:% / skipped:% / ok', 'per-row results: ' || t;
@@ -75,6 +97,8 @@ do $$ begin
   begin insert into crm_businesses (name) values ('Zz Nope'); raise 'user could add a business';
   exception when insufficient_privilege then null; end;
   begin perform crm_sync('[]'); raise 'user could call crm_sync';
+  exception when insufficient_privilege then null; end;
+  begin perform crm_unsubscribe(gen_random_uuid()); raise 'user could call crm_unsubscribe';
   exception when insufficient_privilege then null; end;
 end $$;
 
@@ -93,6 +117,8 @@ end $$;
 set local role anon;
 do $$ begin
   begin perform 1 from crm_businesses; raise 'anon could read';
+  exception when insufficient_privilege then null; end;
+  begin perform crm_unsubscribe(gen_random_uuid()); raise 'anon could call crm_unsubscribe';
   exception when insufficient_privilege then null; end;
 end $$;
 rollback;
