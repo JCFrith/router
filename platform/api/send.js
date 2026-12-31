@@ -38,10 +38,16 @@ module.exports = async (req, res) => {
   const on = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   try {
     [e] = await db(row + '&select=id,step,subject,body,sent_on,contact_id');
-    if (e) [c] = await db('crm_contacts?id=eq.' + e.contact_id + '&select=id,name,email,status,status_note,unsub_token,business_id,crm_businesses(stage),crm_emails(step,sent_on,reply_kind)');
-    address = ((await db('crm_settings?id=eq.1&select=mailing_address'))[0] || {}).mailing_address;
+    if (e) [c] = await db('crm_contacts?id=eq.' + e.contact_id + '&select=id,name,email,status,status_note,unsub_token,business_id,crm_businesses(stage,name),crm_emails(step,sent_on,reply_kind)');
+    const s = (await db('crm_settings?id=eq.1&select=mailing_address,bounces_seen'))[0] || {};
+    address = s.mailing_address;
     const why = refuse(e, c, address, seen);
     if (why) return A.send(res, 409, { error: why });
+    if (!Mail.isTest(c.crm_businesses.name)) {
+      const sent = await db('crm_emails?sent_on=not.is.null&select=id,sent_on,reply_kind,crm_contacts!inner(crm_businesses!inner(name))');
+      const stop = Mail.today(sent.map(x => ({ ...x, business: x.crm_contacts.crm_businesses.name })), on, s.bounces_seen).why;
+      if (stop) return A.send(res, 409, { error: stop });
+    }
     // Mark it sent before sending. Only one call can win this, so a double press cannot send twice.
     if (!(await db(row + '&sent_on=is.null', 'PATCH', { sent_on: on })).length) return A.send(res, 409, { error: 'That email already went out.' });
   } catch (err) {

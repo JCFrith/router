@@ -103,6 +103,10 @@ Do not add the Application permission `Mail.Send`. It would let the app send fro
 
 A scheduled check outside this repository reads the 413 inbox on weekdays. It logs answers and bounces on `crm_emails` (the database rules then stop the person's remaining emails) and sets `crm_settings.replies_checked_at` once it has been through the whole inbox. The CRM's Send tab shows that time, and turns red after 72 hours without a check.
 
+## Sending limits
+
+`Mail.today` in `assets/mail.js` holds them, for the page and for `api/send.js`, which refuses a send that breaks one. Counting from the first real email: 5 a day in week 1, 8 a day in weeks 2 and 3, then 10. Sending also pauses when 2 or more of the last 20 emails bounced, until someone presses Resume sending, which stores the number of bounces so far in `crm_settings.bounces_seen`; the next bounce after that pauses it again while 2 of the last 20 are bounces. Businesses with "(test)" in the name are left out of both.
+
 ## Adding a tool
 
 1. Add an entry to `assets/tools.json`: `id`, `name`, `description`, `icon`, `path`, `roles` (or `"adminOnly": true`), `status` (`live` or `coming-soon`).

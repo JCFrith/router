@@ -467,10 +467,11 @@ function toSend(){return D.c.map(contactNext).filter(function(n){return n&&n.kin
 function when(on){return !on?'No date yet':on===today()?'Today':on<today()?'Late, '+fmt(on):fmt(on,1);}
 // Everyone who used the unsubscribe link since the last Got it.
 function unsubs(){return D.c.filter(function(c){return c.unsubscribed_at&&new Date(c.unsubscribed_at)>new Date(D.s.unsubs_seen_at);}).sort(function(x,y){return new Date(y.unsubscribed_at)-new Date(x.unsubscribed_at);});}
+function quota(){return Mail.today(D.e.filter(function(e){return e.sent_on;}).map(function(e){return {id:e.id,sent_on:e.sent_on,reply_kind:e.reply_kind,business:bizOf(by(e.contact_id,D.c)).name};}),today(),D.s.bounces_seen);}
 function news(){
-  var l=unsubs();
-  return l.length?'<section class="news" aria-label="New unsubscribes"><div>'+l.slice(0,5).map(function(c){var b=bizOf(c);return '<p><b>'+esc(c.name)+'</b> at <a href="#b/'+b.id+'">'+esc(b.name)+'</a> unsubscribed '+esc(clock(c.unsubscribed_at))+'</p>';}).join('')+(l.length>5?'<p>And '+(l.length-5)+' more</p>':'')+
-    '<p class="small">'+(l.length===1?'This person is blocked for good. Everyone else at the company is':'They are blocked for good. Everyone else at those companies is')+' on hold until you decide.</p></div>'+btn('seen','','Got it')+'</section>':'';
+  var l=unsubs(),stop=quota().paused;
+  return (stop?'<section class="news" aria-label="Sending is paused"><div><p><b>Sending is paused.</b> '+stop+'</p><p class="small">Bounces make inboxes treat 413solution.com as spam. Check the addresses you have not emailed yet, then resume.</p></div>'+btn('resume','','Resume sending')+'</section>':'')+(l.length?'<section class="news" aria-label="New unsubscribes"><div>'+l.slice(0,5).map(function(c){var b=bizOf(c);return '<p><b>'+esc(c.name)+'</b> at <a href="#b/'+b.id+'">'+esc(b.name)+'</a> unsubscribed '+esc(clock(c.unsubscribed_at))+'</p>';}).join('')+(l.length>5?'<p>And '+(l.length-5)+' more</p>':'')+
+    '<p class="small">'+(l.length===1?'This person is blocked for good. Everyone else at the company is':'They are blocked for good. Everyone else at those companies is')+' on hold until you decide.</p></div>'+btn('seen','','Got it')+'</section>':'');
 }
 function shell(tab,body){
   function a(id,t,n){return '<a href="#'+id+'"'+(tab===id?' aria-current="page"':'')+'>'+t+(n?' <span class="num">'+n+'</span>':'')+'</a>';}
@@ -590,7 +591,7 @@ function review(id){
     '<p>No emails are waiting for your OK</p>'+(toSend().length?'<a class="btn" href="#send">Go to Send</a>':btn('addBiz','','Add a business')));
 }
 function send(id){
-  var l=toSend(),w=weekCount(monday(today()),'sent_on');
+  var l=toSend(),w=weekCount(monday(today()),'sent_on'),q=quota();
   function on(c){return l.filter(function(n){return n.c===c;})[0].on;}
   return queue('send',l.map(function(n){return n.c;}),id,function(c){
       var k=on(c),m=k&&monday(k),n=k?l.filter(function(x){return x.on&&monday(x.on)===m&&!sentTo(x.c).length;}).length+(m===monday(today())?w.first:0):0;
@@ -602,7 +603,7 @@ function send(id){
       return opener(c,cls)+btn('sent',d.id,'I sent it',opened?'':'secondary');},
     function(c,d){return (d&&d.body?'<p>'+(direct(c,d)?signedIn()?'Send emails this to '+esc(c.name)+' from chase@413solution.com right away. It cannot be undone.':'Sign in to Microsoft, then this button sends the email. Nothing goes out until you press Send.':'Open in Outlook also copies this email. In Outlook, click in the message, paste it and send.')+'</p>':'')+(d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
       '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+(direct(c,d)?link('opened',c.id,'Open in Outlook instead')+link('sent',d.id,'Mark as sent'):D.s.mailing_address?link('copy',d.id,'Copy the email'):''):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
-    '<div class="plan"><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div>'+replyNote()+'<div class="plan">'+addressNote()+'</div>',
+    '<div class="plan"><span class="num'+(q.n>=q.max?' over':'')+'">'+q.n+' of '+q.max+'</span> emails sent today<br><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div>'+replyNote()+'<div class="plan">'+addressNote()+'</div>',
     '<p>No emails are ready to send. OK them on Review first.</p>'+(toReview().length?'<a class="btn" href="#review">Go to Review</a>':''));
 }
 
@@ -848,6 +849,7 @@ var ACT={
     w.opener=null;w.location.href=outlook(c,d);
     opened(c.id);toast('Copied. Paste it into the Outlook message.');
   },
+  resume:async function(){await db(sb.from('crm_settings').update({bounces_seen:quota().bounced}).eq('id',1));await done('Sending is on again.');},
   seen:async function(){await db(sb.from('crm_settings').update({unsubs_seen_at:unsubs()[0].unsubscribed_at}).eq('id',1));await done();},
   ok:async function(id){var was=by(id,D.c);await setStatus(id,'ok');await done();var c=by(id,D.c);
     // The database refuses anyone on the do-not-email list.
