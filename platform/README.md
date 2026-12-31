@@ -20,6 +20,7 @@ tools/                one page per tool
   field-log.html      migrated from the 413-field-log Vercel app
   field-review.html   migrated from the 413-field-review Vercel app (admin only)
   invoice-pdf.js      invoice generator used by field-review
+  crm.html            outreach CRM: who was emailed, when, answers, funnel (admin only)
   next-tool.html      coming-soon placeholder
 assets/
   auth.js             shared gate, top bar, Platform.api() helper
@@ -37,6 +38,7 @@ api/
   admin/role.js       POST change role (Owner only)
 lib/                  server helpers shared by /api (not routes)
 supabase/migrations/  SQL applied to the Supabase project
+supabase/tests/       SQL checks to run against a scratch database, each rolls back
 vercel.json           security headers, blocks /lib and /supabase from being served
 ```
 

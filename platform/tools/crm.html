@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/topbar.css"><link rel="stylesheet" href="/assets/styles.css"><script src="/assets/vendor/supabase.js"></script>
+<script src="/assets/auth.js"></script>
+<title>Outreach CRM · 413 Solution Tools</title>
+<style>
+:root{--font:'Inter',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;--c-teal:#2E7D7B;--c-tint:#EAF2FA}
+h1{font-size:24px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:16px;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid rgba(59,121,180,.55);outline-offset:2px}
+textarea{width:100%;padding:10px 11px;border:1px solid var(--c-border);border-radius:6px;font:inherit;background:#fff;color:var(--c-text);resize:vertical}
+.wrap{max-width:1120px}
+.head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.head .acts{display:flex;gap:8px;flex-wrap:wrap}
+.sec{margin-top:28px}
+.sec>.bar{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.sec>.bar .sp{margin-left:auto}
+.link{background:none;border:0;padding:0;color:var(--c-primary);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.over{color:var(--c-danger);font-weight:600}
+
+.tabs{display:flex;gap:4px;margin:18px 0 0;border-bottom:1px solid var(--c-border)}
+.tabs a{padding:10px 14px;text-decoration:none;color:var(--c-muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current]{color:var(--c-text);border-color:var(--c-primary)}
+.count{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#E4E8EC;color:var(--c-text);font-size:12px;line-height:20px;text-align:center;margin-left:4px}
+
+/* Funnel: each stage is a button that filters the list below it */
+.funnel{display:grid;grid-template-columns:repeat(5,1fr);background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);overflow:hidden;margin-top:18px}
+.funnel button{background:none;border:0;border-left:1px solid var(--c-border);text-align:left;padding:16px 16px 14px;cursor:pointer;display:flex;flex-direction:column;min-width:0}
+.funnel button:first-child{border-left:0}
+.funnel button:hover{background:#F8FAFC}
+.funnel button[aria-pressed=true]{background:var(--c-tint);box-shadow:inset 0 -3px 0 var(--c-primary)}
+.funnel button:focus-visible{outline-offset:-3px}
+.funnel .n{font-size:32px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.funnel .t{font-weight:600;margin-top:4px}
+.funnel .d{color:var(--c-muted);font-size:13px;line-height:1.35}
+.funnel .track{height:6px;border-radius:3px;background:#E4E8EC;margin-top:auto}
+.funnel .track i{display:block;height:100%;border-radius:3px;background:var(--c-primary)}
+.funnel .won .track i{background:var(--c-teal)}
+.funnel .r{font-size:12px;color:var(--c-muted);margin-top:5px}
+.funnel .pad{height:12px;flex:none}
+
+.list{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius);overflow:hidden}
+.list>*+*{border-top:1px solid var(--c-border)}
+.rowlink{display:grid;gap:2px 16px;padding:12px 16px;text-decoration:none;color:var(--c-text);align-items:center}
+a.rowlink:hover{background:#F8FAFC}
+.todo{grid-template-columns:120px 1fr auto}
+.biz{grid-template-columns:minmax(180px,1.4fr) 130px minmax(180px,1.4fr) minmax(170px,1.2fr)}
+.rowlink b{font-weight:600}
+.due{font-weight:600}
+.due.late{color:var(--c-danger)}
+.empty{padding:28px 16px;color:var(--c-muted);text-align:center}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;background:#EEF0F2;white-space:nowrap}
+.st.emailed{background:var(--c-tint);color:var(--c-primary-dark)}
+.st.soft{background:#CFE1F2;color:#1F4A73}
+.st.firm{background:var(--c-primary-dark);color:#fff}
+.st.won{background:var(--c-teal);color:#fff}
+.st.stopped{background:#F8E5E5;color:var(--c-danger)}
+.st.hold,.st.review{background:var(--c-warn-bg);color:#7A5A00}
+.st.ok{background:#E3F2EA;color:var(--c-ok)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.tools input{width:220px}.tools select{width:auto}
+.tools input,.tools select{padding:8px 10px;font-size:14px}
+
+/* One business */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:18px 0 8px}
+.steps button{border:1px solid var(--c-border);background:#fff;padding:10px 8px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px}
+.steps button:hover{border-color:var(--c-primary)}
+.steps button.past{background:var(--c-tint);border-color:var(--c-tint);color:var(--c-primary-dark)}
+.steps button[aria-pressed=true]{background:var(--c-primary);border-color:var(--c-primary);color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:20px;margin-top:24px;align-items:start}
+.person{padding:16px}
+.person .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.person .mail{overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.em{border:1px solid var(--c-border);border-radius:6px;margin-top:10px;padding:12px}
+.em .acts{margin-top:10px}
+.em pre,.mailtext{font:inherit;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;max-width:68ch}
+.em summary{cursor:pointer;color:var(--c-primary);font-weight:600;font-size:14px;margin-top:6px}
+.answer{background:#F3F5F7;border-radius:6px;padding:8px 10px;margin-top:8px;font-size:14px}
+.note{padding:10px 0;font-size:14px;overflow-wrap:anywhere}
+.note+.note{border-top:1px solid var(--c-border)}
+
+table td{white-space:normal;vertical-align:top}
+td.nw{white-space:nowrap}
+
+dialog{border:0;border-radius:10px;padding:22px;width:calc(100% - 32px);max-width:520px;color:var(--c-text);max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(20,24,28,.55)}
+dialog h2{font-size:18px;margin-bottom:14px}
+dialog .hint{font-size:13px;color:var(--c-muted);margin-top:4px}
+dialog .acts{justify-content:flex-end;margin-top:18px}
+.radio{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;padding:9px 10px;border:1px solid var(--c-border);border-radius:6px;margin-bottom:6px;cursor:pointer}
+.radio:has(input:checked){border-color:var(--c-primary);background:var(--c-tint)}
+.radio input{width:auto;margin-top:4px}
+.radio span{color:var(--c-muted);font-size:13px;display:block}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--c-bar);color:#fff;padding:11px 16px;border-radius:8px;font-size:14px;z-index:8000;max-width:calc(100% - 32px)}
+#toast:empty{display:none}
+#toast.bad{background:var(--c-danger)}
+
+@media (max-width:760px){
+  .funnel{grid-template-columns:1fr}
+  .funnel button{border-left:0;display:grid;grid-template-columns:52px 1fr;padding:11px 14px}
+  .funnel button+button{border-top:1px solid var(--c-border)}
+  .funnel .n{font-size:26px;grid-row:1/5}
+  .funnel .t{margin:0}.funnel .pad{display:none}
+  .funnel .track{margin-top:6px}
+  .two{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .biz{grid-template-columns:1fr auto}
+  .biz>:nth-child(n+3){grid-column:1/-1}
+  .todo{grid-template-columns:1fr auto}.todo>:first-child{grid-column:1/-1;font-size:13px}
+  .tools{margin-left:0;width:100%}.tools input{flex:1;width:auto}
+  .btn{min-height:44px}
+}
+</style></head>
+<body data-tool="crm">
+<header id="topbar"></header>
+<main class="wrap" id="app"><p class="muted">Loading.</p></main>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+'use strict';
+var esc, sb, D={b:[],c:[],e:[]}, notes=[], F={stage:'',q:'',run:''};
+// Limits and timing come from the outreach Playbook.
+var FIRST_PER_WEEK=10, TOTAL_PER_WEEK=30, GAP_DAYS=6, MAX_EMAILS=3, AGENT='Outreach agent';
+var STAGES=[
+  {k:'new',t:'Not emailed yet',d:'Waiting to go out',next:'Moves to Cold email by itself when you log the first email.'},
+  {k:'emailed',t:'Cold email',d:'Sent, no answer yet',next:'Moves to Soft lead by itself when you log an answer that is not a no.'},
+  {k:'soft',t:'Soft lead',d:'Answered, and it was not a no',next:'Move it to Firm lead when a call is booked or they ask for a price.'},
+  {k:'firm',t:'Firm lead',d:'Call booked or price asked for',next:'Move it to Deal won when they sign.'},
+  {k:'won',t:'Deal won',d:'Signed',next:'Done.'}];
+var RANK={new:0,emailed:1,soft:2,firm:3,won:4};
+var STATUS={review:'Needs your OK',ok:'OK to email',hold:'On hold',stopped:'Do not email'};
+var REPLY={interested:['Interested','Wants to talk, or asked a question. Becomes a soft lead.'],later:['Not now, try later','Left the door open. Becomes a soft lead.'],referred:['Sent me to someone else','Becomes a soft lead. Add the new person next.'],no:['Said no','Stops this contact and pauses everyone else at the business.'],opt_out:['Asked not to be emailed','Stops this contact for good and pauses everyone else at the business.'],bounced:['Bounced','The address does not work. Stops this contact.']};
+
+function $(id){return document.getElementById(id);}
+function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function day(s){return new Date(s+'T12:00:00');}
+function today(){return iso(new Date());}
+function plus(s,n){var d=day(s);d.setDate(d.getDate()+n);return iso(d);}
+function monday(s){return plus(s,-((day(s).getDay()+6)%7));}
+function fmt(s,wd){if(!s)return '';var d=day(s.slice(0,10)),o={month:'short',day:'numeric'};if(wd)o.weekday='short';if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-US',o);}
+function num(n){return Number(n).toLocaleString('en-US');}
+function pl(n,w){return n+' '+(n===1?w:w==='person'?'people':w==='business'?'businesses':w+'s');}
+function by(id,list){return list.filter(function(x){return x.id===Number(id);})[0];}
+function toast(t,bad){$('toast').textContent=t;$('toast').className=bad?'bad':'';clearTimeout(toast.t);toast.t=setTimeout(function(){$('toast').textContent='';},bad?9000:4000);}
+async function db(q){var r=await q;if(r.error){var m=r.error.message||'';
+  if(/crm_contacts_email_key/.test(m))m='That email address is already in the CRM.';
+  else if(/crm_businesses_name_key/.test(m))m='That business is already in the CRM.';
+  else if(/crm_emails_contact_id_step_key/.test(m))m='That email number is already logged for this contact.';
+  else if(/crm_emails_check/.test(m))m='The answer date cannot be before the email went out.';
+  else if(/crm_contacts_email_check/.test(m))m='That does not look like an email address.';
+  throw new Error(m);}return r.data;}
+
+/* ---------- data ---------- */
+async function load(){
+  // shortcut: Supabase returns at most 1,000 rows per table, page the reads before any table gets there
+  var r=await Promise.all([db(sb.from('crm_businesses').select('*').order('name')),db(sb.from('crm_contacts').select('*').order('id')),db(sb.from('crm_emails').select('*').order('step'))]);
+  D={b:r[0],c:r[1],e:r[2]};
+}
+function people(b){return D.c.filter(function(c){return c.business_id===b.id;});}
+function mails(c){return D.e.filter(function(e){return e.contact_id===c.id;});}
+function bizOf(c){return by(c.business_id,D.b);}
+function sentTo(c){return mails(c).filter(function(e){return e.sent_on;});}
+function draftFor(c){return mails(c).filter(function(e){return !e.sent_on;})[0];}
+function reached(b){return RANK[b.stage==='closed'?b.closed_from:b.stage]||0;}
+function open(b){return b.stage==='new'||b.stage==='emailed';}
+
+// What this contact needs next, or null. `on` is the date it is due.
+function contactNext(c){
+  if(c.status==='stopped'||c.status==='hold')return null;
+  if(!c.email)return {c:c,kind:'address',text:'Find an email address'};
+  if(c.status==='review')return {c:c,kind:'ok',text:'Needs your OK'};
+  var s=sentTo(c),last=s[s.length-1],n=last?last.step+1:1,d=draftFor(c);
+  if(last&&last.reply_kind)return null;
+  if(n>MAX_EMAILS)return {c:c,kind:'done',on:plus(last.sent_on,GAP_DAYS),text:'No answer after '+MAX_EMAILS+' emails. Close it or try someone else'};
+  return {c:c,kind:'send',on:(d&&d.planned_on)||(last?plus(last.sent_on,GAP_DAYS):null),text:'Send email '+n};
+}
+function businessNext(b){
+  if(b.stage==='won'||b.stage==='closed')return null;
+  if(!open(b))return b.next_step?{kind:'lead',on:b.next_step_on,text:b.next_step}:{kind:'lead',on:today(),text:'Set the next step'};
+  return people(b).map(contactNext).filter(Boolean).sort(function(x,y){return (x.on||'9')<(y.on||'9')?-1:1;})[0]||null;
+}
+function inRun(b){return !F.run||people(b).some(function(c){return c.run===F.run;});}
+function weekCount(mon,field){var end=plus(mon,6),l=D.e.filter(function(e){return e[field]&&e[field]>=mon&&e[field]<=end&&(field==='sent_on'||!e.sent_on);});
+  return {first:l.filter(function(e){return e.step===1;}).length,all:l.length};}
+
+/* ---------- pieces ---------- */
+function stageName(k){var s=STAGES.filter(function(x){return x.k===k;})[0];return s?s.t:'Closed, no deal';}
+function pill(k,t){return '<span class="st '+esc(k)+'">'+esc(t)+'</span>';}
+function btn(act,id,label,cls){return '<button type="button" class="btn sm '+(cls==null?'secondary':cls)+'" data-act="'+act+'" data-id="'+id+'">'+esc(label)+'</button>';}
+function toReview(){return D.c.filter(function(c){return c.status==='review'&&c.email&&open(bizOf(c));});}
+function shell(tab,body){
+  var w=weekCount(monday(today()),'sent_on'),n=toReview().length;
+  function a(id,t,extra){return '<a href="#'+id+'"'+(tab===id?' aria-current="page"':'')+'>'+t+(extra||'')+'</a>';}
+  return '<div class="head"><div><h1>Outreach CRM</h1><div class="muted">Sent this week: <span'+(w.first>FIRST_PER_WEEK?' class="over"':'')+'>'+w.first+' of '+FIRST_PER_WEEK+' first emails</span>, <span'+(w.all>TOTAL_PER_WEEK?' class="over"':'')+'>'+w.all+' of '+TOTAL_PER_WEEK+' total</span></div></div>'+
+    '<div class="acts"><button type="button" class="btn" data-act="log">Log a sent email</button><button type="button" class="btn secondary" data-act="addBiz">Add a business</button></div></div>'+
+    '<nav class="tabs" aria-label="CRM">'+a('pipeline','Pipeline')+a('review','Review',n?' <span class="count">'+n+'</span>':'')+a('emails','Emails')+'</nav>'+body;
+}
+function todoRow(x){
+  var late=x.n.on&&x.n.on<today();
+  return '<a class="rowlink todo" href="#b/'+x.b.id+'"><span class="due'+(late?' late':'')+'">'+(x.n.on===today()?'Today':esc(fmt(x.n.on,1)))+(late?' (late)':'')+'</span><span><b>'+esc(x.n.text)+'</b><br><span class="muted">'+esc(x.b.name)+(x.n.c?', '+esc(x.n.c.name):'')+'</span></span><span class="muted" aria-hidden="true">›</span></a>';
+}
+function bizRow(b){
+  var ps=people(b),n=businessNext(b),l=D.e.filter(function(e){return e.sent_on&&ps.some(function(c){return c.id===e.contact_id;});}).sort(function(x,y){return x.sent_on<y.sent_on?1:-1;}),to=l[0]&&by(l[0].contact_id,D.c);
+  return '<a class="rowlink biz" href="#b/'+b.id+'"><span><b>'+esc(b.name)+'</b><br><span class="muted small">'+(b.locations?num(b.locations)+' locations':'')+'</span></span><span>'+pill(b.stage,stageName(b.stage))+'</span>'+
+    '<span class="small">'+(l[0]?'Last emailed '+esc(fmt(l[0].sent_on))+', '+esc(to.name)+' <span class="muted">('+pl(l.length,'email')+')</span>':'<span class="muted">'+pl(ps.length,'contact')+'</span>')+'</span>'+
+    '<span class="small">'+(n?esc(n.text)+(n.on?' <span class="muted">'+esc(fmt(n.on))+'</span>':''):'<span class="muted">Nothing due</span>')+'</span></a>';
+}
+
+/* ---------- pages ---------- */
+function pipeline(){
+  var set=D.b.filter(inRun),emailed=set.filter(function(b){return reached(b)>=1;}).length,closed=set.filter(function(b){return b.stage==='closed';}).length;
+  var fun=STAGES.map(function(s,i){
+    var now=set.filter(function(b){return b.stage===s.k;}).length,got=set.filter(function(b){return reached(b)>=i;}).length,pct=emailed?Math.round(got/emailed*100):0;
+    return '<button type="button" class="'+s.k+'" data-act="stage" data-id="'+s.k+'" aria-pressed="'+(F.stage===s.k)+'"><span class="n">'+now+'</span><span class="t">'+s.t+'</span><span class="d">'+s.d+'</span>'+
+      (i?'<span class="pad"></span><span class="track"><i style="width:'+pct+'%"></i></span><span class="r">'+(i===1?pl(emailed,'business')+' emailed so far':got+' got this far'+(emailed?' ('+pct+'%)':''))+'</span>':'')+'</button>';
+  }).join('');
+  var todo=set.map(function(b){return {b:b,n:businessNext(b)};}).filter(function(x){return x.n&&x.n.on;}).sort(function(x,y){return x.n.on<y.n.on?-1:1;});
+  var due=todo.filter(function(x){return x.n.on<=today();}),soon=todo.filter(function(x){return x.n.on>today();}),noAddr=D.c.filter(function(c){return !c.email&&c.status!=='stopped';}),rv=toReview().length;
+  var show=(F.all?due.concat(soon):due.concat(soon.slice(0,Math.max(0,5-due.length)))),hidden=todo.length-show.length;
+  var runs=D.c.map(function(c){return c.run;}).filter(function(r,i,a){return r&&a.indexOf(r)===i;});
+  return shell('pipeline','<div class="funnel" role="group" aria-label="Funnel. Pick a stage to filter the list.">'+fun+'</div>'+
+    '<section class="sec"><div class="bar"><h2>Next up</h2></div><div class="list">'+
+      (rv?'<a class="rowlink todo" href="#review"><span class="due">Your call</span><span><b>'+pl(rv,'contact')+' need'+(rv===1?'s':'')+' your OK</b><br><span class="muted">Read each email, then OK it or turn it down.</span></span><span class="muted" aria-hidden="true">›</span></a>':'')+
+      show.map(todoRow).join('')+
+      noAddr.map(function(c){return '<a class="rowlink todo" href="#b/'+c.business_id+'"><span class="due">Missing</span><span><b>Find an email address</b><br><span class="muted">'+esc(bizOf(c).name)+', '+esc(c.name)+'</span></span><span class="muted" aria-hidden="true">›</span></a>';}).join('')+
+      (hidden>0?'<button type="button" class="rowlink link" style="width:100%;text-align:left;text-decoration:none" data-act="all">Show '+hidden+' more</button>':'')+
+      (rv||todo.length||noAddr.length?'':'<div class="empty">Nothing is due.</div>')+'</div></section>'+
+    '<section class="sec"><div class="bar"><h2>'+(F.stage?esc(stageName(F.stage)):'All businesses')+'</h2>'+(F.stage?'<button type="button" class="link" data-act="stage" data-id="">Show all</button>':'')+
+      (closed&&F.stage!=='closed'?'<button type="button" class="link" data-act="stage" data-id="closed">'+closed+' closed, no deal</button>':'')+
+      '<div class="tools"><input id="q" type="search" placeholder="Find a business or person" aria-label="Find a business or person" value="'+esc(F.q)+'"><select id="run" aria-label="Which run"><option value="">All runs</option>'+runs.map(function(r){return '<option'+(F.run===r?' selected':'')+'>'+esc(r)+'</option>';}).join('')+'</select></div></div><div class="list" id="biz">'+bizList()+'</div></section>');
+}
+function bizList(){
+  var q=F.q.trim().toLowerCase();
+  var l=D.b.filter(function(b){return inRun(b)&&(F.stage?b.stage===F.stage:b.stage!=='closed'||q)&&(!q||(b.name+' '+people(b).map(function(c){return c.name+' '+(c.email||'')+' '+(c.title||'');}).join(' ')).toLowerCase().indexOf(q)>-1);});
+  l.sort(function(a,b){return RANK[b.stage]-RANK[a.stage]||a.name.localeCompare(b.name);});
+  return l.map(bizRow).join('')||'<div class="empty">No businesses here.</div>';
+}
+
+function review(){
+  var l=toReview();
+  return shell('review','<section class="sec"><div class="bar"><h2>Emails that need your OK</h2><span class="muted small">Nothing is sent from here. An OK only marks the contact as ready.</span></div><div class="stack">'+
+    (l.map(function(c){var b=bizOf(c),d=draftFor(c);
+      return '<article class="card"><div class="person" style="padding:0"><div class="top"><div><a href="#b/'+b.id+'"><b>'+esc(b.name)+'</b></a>'+(b.locations?' <span class="muted small">'+num(b.locations)+' locations</span>':'')+'<div>'+esc(c.name)+(c.title?', '+esc(c.title):'')+' <span class="muted mail">'+esc(c.email)+'</span></div></div>'+
+        '<div class="acts">'+btn('ok',c.id,'OK to email','')+btn('hold',c.id,'Hold')+btn('reject',c.id,'No','danger')+'</div></div>'+
+        (b.about?'<p class="small" style="margin:8px 0 0"><b>Why them:</b> '+esc(b.about)+'</p>':'')+(c.notes?'<p class="small muted" style="margin:6px 0 0">'+esc(c.notes)+'</p>':'')+
+        (d?'<div class="em"><b>'+esc(d.subject||'No subject')+'</b><div class="mailtext">'+esc(d.body||'Not written yet.')+'</div><div class="acts">'+btn('edit',d.id,'Change the wording')+(c.source_url?'<a class="btn sm secondary" target="_blank" rel="noopener noreferrer" href="'+esc(c.source_url)+'">Where the contact came from</a>':'')+'</div></div>':'<p class="muted small">No email written yet.</p>')+
+        '</div></article>';}).join('')||'<div class="card empty">Nothing is waiting for you.</div>')+'</div></section>');
+}
+
+function emails(){
+  var un=D.e.filter(function(e){var c=by(e.contact_id,D.c);return !e.sent_on&&c.status!=='stopped'&&open(bizOf(c));}),weeks={},sent=D.e.filter(function(e){return e.sent_on;}).sort(function(a,b){return a.sent_on<b.sent_on?1:-1;});
+  un.forEach(function(e){var k=e.planned_on?monday(e.planned_on):'9';(weeks[k]=weeks[k]||[]).push(e);});
+  function line(e,cells){var c=by(e.contact_id,D.c),b=bizOf(c);return '<tr><td class="nw">'+cells[0]+'</td><td><a href="#b/'+b.id+'">'+esc(b.name)+'</a></td><td>'+esc(c.name)+(c.title?'<br><span class="muted small">'+esc(c.title)+'</span>':'')+'</td><td class="nw">'+e.step+'</td><td>'+esc(e.subject||'')+'</td><td>'+cells[1]+'</td></tr>';}
+  function table(h,rows){return '<div class="card tablewrap" style="padding:4px 14px"><table><thead><tr>'+h.map(function(x){return '<th scope="col">'+x+'</th>';}).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';}
+  return shell('emails',
+    '<section class="sec"><div class="bar"><h2>Sent</h2><span class="muted small">'+pl(sent.length,'email')+'</span><span class="sp"></span><button type="button" class="link" data-act="xlsx">Download Excel copy</button></div>'+
+    (sent.length?table(['Sent','Business','To','Email','Subject','Answer'],sent.map(function(e){return line(e,[esc(fmt(e.sent_on)),e.reply_kind?esc(REPLY[e.reply_kind][0])+' <span class="muted">'+esc(fmt(e.reply_on))+'</span>'+(e.reply_note?'<br><span class="small">'+esc(e.reply_note)+'</span>':''):'<span class="muted">No answer</span>']);}).join('')):'<div class="card empty">No emails logged as sent yet.</div>')+'</section>'+
+    '<section class="sec"><div class="bar"><h2>Written, not sent</h2><span class="muted small">'+pl(un.length,'email')+'</span><span class="sp"></span><button type="button" class="btn sm secondary" data-act="plan">Plan send dates</button></div>'+
+    (Object.keys(weeks).sort().map(function(k){var n=weeks[k].filter(function(e){return e.step===1;}).length;
+      return '<p style="margin:16px 0 6px"><b>'+(k==='9'?'No date yet':'Week of '+esc(fmt(k)))+'</b> <span class="muted">'+pl(weeks[k].length,'email')+'</span>'+(k!=='9'&&n>FIRST_PER_WEEK?' <span class="over">Over your limit of '+FIRST_PER_WEEK+' first emails a week</span>':'')+'</p>'+
+        table(['Planned','Business','To','Email','Subject','Status'],weeks[k].sort(function(a,b){return (a.planned_on||'')<(b.planned_on||'')?-1:1;}).map(function(e){var c=by(e.contact_id,D.c);return line(e,[esc(fmt(e.planned_on,1))||'<span class="muted">None</span>',pill(c.status,STATUS[c.status])]);}).join(''));}).join('')||'<div class="card empty">Nothing is waiting to go out.</div>')+'</section>');
+}
+
+function outlook(c,d){return 'https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(c.email)+'&subject='+encodeURIComponent(d.subject||'')+'&body='+encodeURIComponent(d.body||'');}
+function emailCard(c,e,last){
+  if(e.sent_on)return '<div class="em"><b>Email '+e.step+'</b> sent '+esc(fmt(e.sent_on,1))+(e.subject?'<div class="muted small">'+esc(e.subject)+'</div>':'')+(e.body?'<details><summary>Read it</summary><pre>'+esc(e.body)+'</pre></details>':'')+
+    (e.reply_kind?'<div class="answer"><b>'+esc(REPLY[e.reply_kind][0])+'</b>, '+esc(fmt(e.reply_on))+(e.reply_note?'<br>'+esc(e.reply_note):'')+'</div>':'')+
+    '<div class="acts">'+(last?btn('answer',e.id,e.reply_kind?'Change the answer':'Log their answer',e.reply_kind?'secondary':''):'')+(e.reply_kind?'':btn('sent',e.id,'Fix the date'))+'</div></div>';
+  return '<div class="em"><b>Email '+e.step+'</b> written, not sent'+(e.planned_on?'. Planned '+esc(fmt(e.planned_on,1)):'')+'<div class="muted small">'+esc(e.subject||'')+'</div>'+(e.body?'<details'+(c.status==='review'?' open':'')+'><summary>Read it</summary><pre>'+esc(e.body)+'</pre></details>':'')+
+    '<div class="acts">'+(c.status==='ok'?btn('sent',e.id,'I sent it',''):'')+(c.status==='ok'&&e.step===1&&e.body?'<a class="btn sm secondary" target="_blank" rel="noopener noreferrer" href="'+esc(outlook(c,e))+'">Open in Outlook</a>':'')+(e.body?btn('copy',e.id,'Copy text'):'')+btn('edit',e.id,'Change')+'</div></div>';
+}
+function personCard(c){
+  var ms=mails(c),s=sentTo(c),last=s[s.length-1],n=contactNext(c);
+  return '<div class="person"><div class="top"><div><b>'+esc(c.name)+'</b>'+(c.kind==='department'?' <span class="muted small">Department</span>':'')+(c.title?'<div class="small">'+esc(c.title)+'</div>':'')+'<div class="small mail">'+(c.email?esc(c.email):'<span class="over">No email address</span>')+'</div></div><div>'+pill(c.status,STATUS[c.status])+'</div></div>'+
+    (c.status_note?'<p class="small" style="margin:8px 0 0">'+esc(c.status_note)+'</p>':'')+
+    ms.map(function(e){return emailCard(c,e,last&&e.id===last.id);}).join('')+
+    (c.notes?'<details class="small" style="margin-top:8px"><summary style="cursor:pointer" class="muted">Research notes</summary><p class="muted" style="margin:6px 0 0">'+esc(c.notes)+'</p></details>':'')+
+    '<div class="acts" style="margin-top:12px">'+(c.status!=='ok'&&c.email&&!s.some(function(e){return e.reply_kind==='opt_out';})?btn('ok',c.id,'OK to email',c.status==='review'?'':'secondary'):'')+(n&&n.kind==='send'&&!draftFor(c)?btn('logTo',c.id,'Log email '+(last?last.step+1:1)+' as sent',n.on>today()?'secondary':''):'')+
+    (c.status==='ok'||c.status==='review'?btn('hold',c.id,'Hold')+btn('reject',c.id,'Do not email','danger'):'')+btn('editC',c.id,'Edit')+
+    (c.source_url?'<a class="btn sm secondary" target="_blank" rel="noopener noreferrer" href="'+esc(c.source_url)+'">Source</a>':'')+(s.length?'':btn('rmC',c.id,'Remove','danger'))+'</div></div>';
+}
+function business(b){
+  var ps=people(b),s=STAGES.filter(function(x){return x.k===b.stage;})[0],any=ps.some(function(c){return sentTo(c).length;});
+  return '<p style="margin:0 0 12px"><a href="#pipeline">‹ All businesses</a></p><div class="head"><div><h1>'+esc(b.name)+'</h1><div class="muted">'+[b.locations?num(b.locations)+' locations':'',b.segment||''].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="acts">'+btn('editB',b.id,'Edit')+(b.stage==='closed'?btn('reopen',b.id,'Reopen'):btn('close',b.id,'Close, no deal','danger'))+(any?'':btn('rmB',b.id,'Remove','danger'))+'</div></div>'+
+    '<div class="steps" role="group" aria-label="Stage">'+STAGES.map(function(x,i){return '<button type="button" data-act="move" data-id="'+x.k+'" class="'+(b.stage!=='closed'&&i<RANK[b.stage]?'past':'')+'" aria-pressed="'+(x.k===b.stage)+'">'+x.t+'</button>';}).join('')+'</div>'+
+    '<p class="muted small" style="margin:0">'+(s?esc(s.d)+'. '+esc(s.next):'Closed without a deal. Reopen it if they come back.')+'</p>'+
+    '<div class="two"><div><div class="list">'+(ps.map(personCard).join('')||'<div class="empty">No people or departments yet.</div>')+'</div><p><button type="button" class="btn secondary" data-act="addC" data-id="'+b.id+'">Add a person or department</button></p></div>'+
+    '<div class="stack"><form class="card" id="nextForm"><h2 style="margin-bottom:12px">Next step</h2><div class="field"><label for="ns">What happens next</label><input id="ns" name="next_step" value="'+esc(b.next_step||'')+'"></div><div class="row"><div class="field"><label for="no">By</label><input id="no" name="next_step_on" type="date" value="'+esc(b.next_step_on||'')+'"></div><div class="field"><label for="dv">Deal value ($)</label><input id="dv" name="deal_value" inputmode="decimal" value="'+esc(b.deal_value==null?'':b.deal_value)+'"></div></div><button class="btn sm">Save</button></form>'+
+    (b.about?'<div class="card"><h2 style="margin-bottom:8px">Why them</h2><p class="small" style="margin:0">'+esc(b.about)+'</p></div>':'')+
+    '<div class="card"><h2 style="margin-bottom:10px">Notes and history</h2><form id="noteForm"><label for="nt">Add a note</label><textarea id="nt" name="body" rows="3" required></textarea><button class="btn sm" style="margin-top:8px">Add note</button></form>'+
+      notes.map(function(n){return '<div class="note"><span class="muted small">'+esc(new Date(n.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+'</span><br>'+esc(n.body)+'</div>';}).join('')+'</div></div></div>';
+}
+
+async function render(keep){
+  var h=location.hash.slice(1),m=h.match(/^b\/(\d+)$/),y=window.scrollY,b=m&&by(m[1],D.b);
+  if(b){notes=await db(sb.from('crm_notes').select('*').eq('business_id',b.id).order('id',{ascending:false}));$('app').innerHTML=business(b);}
+  else $('app').innerHTML=h==='review'?review():h==='emails'?emails():pipeline();
+  document.title=(b?b.name+' · ':'')+'Outreach CRM · 413 Solution Tools';
+  window.scrollTo(0,keep?y:0);
+}
+async function done(text){await load();await render(true);if(text)toast(text);}
+
+/* ---------- one dialog for every form ---------- */
+function form(title,fields,save,label){
+  var dl=$('dlg');
+  dl.innerHTML='<form method="dialog"><h2 id="dlgTitle">'+esc(title)+'</h2>'+fields.map(function(f){
+    if(f.html)return f.html;
+    var a=' id="f_'+f.n+'" name="'+f.n+'"'+(f.req?' required':''),v=f.v==null?'':f.v;
+    if(f.t==='radio')return '<div class="field" role="radiogroup" aria-label="'+esc(f.l)+'"><label>'+esc(f.l)+'</label>'+f.o.map(function(o){return '<label class="radio"><input type="radio" name="'+f.n+'" value="'+o[0]+'"'+(o[0]===v?' checked':'')+' required><div>'+esc(o[1])+(o[2]?'<span>'+esc(o[2])+'</span>':'')+'</div></label>';}).join('')+'</div>';
+    var list=f.list?'<datalist id="l_'+f.n+'">'+f.list.map(function(x){return '<option value="'+esc(x)+'">';}).join('')+'</datalist>':'';
+    return '<div class="field"><label for="f_'+f.n+'">'+esc(f.l)+'</label>'+(f.t==='area'?'<textarea'+a+' rows="'+(f.rows||4)+'">'+esc(v)+'</textarea>':'<input'+a+' type="'+(f.t||'text')+'"'+(f.max?' max="'+f.max+'"':'')+(f.min!=null?' min="'+f.min+'"':'')+(f.list?' list="l_'+f.n+'" autocomplete="off"':'')+' value="'+esc(v)+'">'+list)+(f.hint?'<div class="hint">'+esc(f.hint)+'</div>':'')+'</div>';
+  }).join('')+'<div class="msg err" id="dlgErr" role="alert"></div><div class="acts"><button type="button" class="btn secondary" id="dlgNo">Cancel</button><button class="btn">'+esc(label||'Save')+'</button></div></form>';
+  $('dlgNo').onclick=function(){dl.close();};
+  dl.querySelector('form').onsubmit=async function(ev){
+    ev.preventDefault();var v={},go=ev.target.querySelector('.acts .btn:last-child');
+    new FormData(ev.target).forEach(function(x,k){v[k]=String(x).trim()||null;});
+    go.disabled=true;
+    try{var t=await save(v);dl.close();await done(t||'Saved.');}
+    catch(e){$('dlgErr').textContent=e.message;$('dlgErr').classList.add('show');go.disabled=false;}
+  };
+  dl.showModal();
+}
+var KIND={n:'kind',l:'Is this a person or a department?',t:'radio',v:'person',o:[['person','A person'],['department','A department or shared inbox']]};
+async function logSent(c,on,subject){
+  var s=sentTo(c),step=s.length?s[s.length-1].step+1:1,d=mails(c).filter(function(e){return e.step===step;})[0];
+  if(d)await db(sb.from('crm_emails').update(subject?{sent_on:on,subject:subject}:{sent_on:on}).eq('id',d.id));
+  else await db(sb.from('crm_emails').insert({contact_id:c.id,step:step,sent_on:on,subject:subject}));
+  if(c.status==='review')await db(sb.from('crm_contacts').update({status:'ok',status_note:null}).eq('id',c.id));
+  return 'Logged email '+step+' to '+c.name+'.'+(c.status==='stopped'?' This contact is marked Do not email.':'');
+}
+async function setStatus(id,status,note){await db(sb.from('crm_contacts').update({status:status,status_note:note||null}).eq('id',id));}
+
+var ACT={
+  stage:function(k){F.stage=F.stage===k?'':k;render(true);},
+  all:function(){F.all=true;render(true);},
+  log:function(){form('Log a sent email',[
+    {n:'biz',l:'Business',req:1,list:D.b.map(function(b){return b.name;}),hint:'Pick one, or type a new name to add it.'},
+    {n:'who',l:'Person or department',req:1,list:D.c.map(function(c){return c.name;})},
+    {n:'email',l:'Email address',t:'email',hint:'Only needed for someone new.'},{n:'on',l:'Date sent',t:'date',req:1,v:today(),max:today()},{n:'subject',l:'Subject'}],
+    async function(v){
+      var low=function(x){return (x||'').toLowerCase();},b=D.b.filter(function(x){return low(x.name)===low(v.biz);})[0];
+      var c=v.email&&D.c.filter(function(x){return low(x.email)===low(v.email);})[0];
+      if(c&&(!b||c.business_id!==b.id))throw new Error('That address already belongs to '+bizOf(c).name+'.');
+      if(!b)b=(await db(sb.from('crm_businesses').insert({name:v.biz}).select()))[0];
+      c=c||D.c.filter(function(x){return x.business_id===b.id&&low(x.name)===low(v.who);})[0];
+      if(!c)c=(await db(sb.from('crm_contacts').insert({business_id:b.id,name:v.who,email:v.email,run:'Added by hand',status:'ok'}).select()))[0];
+      return logSent(c,v.on,v.subject);
+    },'Log it');},
+  logTo:function(id){var c=by(id,D.c);form('Log an email to '+c.name,[{n:'on',l:'Date sent',t:'date',req:1,v:today(),max:today()},{n:'subject',l:'Subject'}],function(v){return logSent(c,v.on,v.subject);},'Log it');},
+  sent:function(id){var e=by(id,D.e),c=by(e.contact_id,D.c),was=e.sent_on;
+    form(was?'Fix the date':'Mark as sent',[{n:'on',l:'Date sent',t:'date',v:was||today(),max:today(),req:!was,hint:was?'Clear the date if it was not sent after all.':'To '+c.name+' at '+bizOf(c).name}],async function(v){await db(sb.from('crm_emails').update({sent_on:v.on}).eq('id',e.id));return v.on?'Marked as sent '+fmt(v.on)+'.':'Back to not sent.';},was?'Save':'Mark as sent');},
+  answer:function(id){var e=by(id,D.e),c=by(e.contact_id,D.c);
+    form('What did '+c.name+' say?',[{n:'reply_kind',l:'Their answer',t:'radio',v:e.reply_kind,o:Object.keys(REPLY).map(function(k){return [k].concat(REPLY[k]);})},{n:'reply_on',l:'Date',t:'date',req:1,v:e.reply_on||today(),max:today()},{n:'reply_note',l:'In their words, or a short note',t:'area',rows:3,v:e.reply_note}],
+      async function(v){await db(sb.from('crm_emails').update(v).eq('id',e.id));return 'Answer logged.';});},
+  edit:function(id){var e=by(id,D.e);form('Change this email',[{n:'subject',l:'Subject',v:e.subject},{n:'body',l:'Email',t:'area',rows:14,v:e.body},{n:'planned_on',l:'Planned send date',t:'date',v:e.planned_on}],async function(v){await db(sb.from('crm_emails').update(v).eq('id',e.id));});},
+  copy:async function(id){try{await navigator.clipboard.writeText(by(id,D.e).body);toast('Copied.');}catch(e){toast('Your browser blocked the copy. Select the text instead.',1);}},
+  ok:async function(id){await setStatus(id,'ok');await done('OK to email.');},
+  hold:function(id){form('Put '+by(id,D.c).name+' on hold',[{n:'note',l:'Why',req:1}],async function(v){await setStatus(id,'hold',v.note);return 'On hold.';},'Hold');},
+  reject:function(id){form('Do not email '+by(id,D.c).name,[{n:'note',l:'Why',req:1,hint:'The outreach agent reads these reasons to choose better contacts.'}],async function(v){await setStatus(id,'stopped',v.note);return 'Marked Do not email.';},'Do not email');},
+  addBiz:function(){form('Add a business',[{n:'name',l:'Name',req:1},{n:'locations',l:'US locations',t:'number',min:0},{n:'segment',l:'Type of business'},{n:'about',l:'Why them',t:'area',rows:3}],async function(v){var b=(await db(sb.from('crm_businesses').insert(v).select()))[0];await load();location.hash='b/'+b.id;return 'Added. Now add a person or department.';},'Add');},
+  editB:function(id){var b=by(id,D.b);form('Edit '+b.name,[{n:'name',l:'Name',req:1,v:b.name},{n:'locations',l:'US locations',t:'number',min:0,v:b.locations},{n:'segment',l:'Type of business',v:b.segment},{n:'about',l:'Why them',t:'area',rows:3,v:b.about}],async function(v){await db(sb.from('crm_businesses').update(v).eq('id',b.id));});},
+  addC:function(id){form('Add a person or department',[KIND,{n:'name',l:'Name',req:1,hint:'For a department, use its name, such as Procurement.'},{n:'title',l:'Title'},{n:'email',l:'Email address',t:'email'}],async function(v){v.business_id=Number(id);v.run='Added by hand';v.status='ok';var c=(await db(sb.from('crm_contacts').insert(v).select()))[0];return c.status==='stopped'?c.status_note:'Added.';},'Add');},
+  editC:function(id){var c=by(id,D.c);form('Edit '+c.name,[Object.assign({},KIND,{v:c.kind}),{n:'name',l:'Name',req:1,v:c.name},{n:'title',l:'Title',v:c.title},{n:'email',l:'Email address',t:'email',v:c.email},{n:'notes',l:'Research notes',t:'area',v:c.notes}],async function(v){await db(sb.from('crm_contacts').update(v).eq('id',c.id));});},
+  rmC:function(id){var c=by(id,D.c);form('Remove '+c.name+'?',[{html:'<p>This also removes any email written for them. It cannot be undone.</p>'}],async function(){await db(sb.from('crm_contacts').delete().eq('id',c.id));return 'Removed.';},'Remove');},
+  rmB:function(id){var b=by(id,D.b);form('Remove '+b.name+'?',[{html:'<p>This also removes its contacts and written emails. It cannot be undone.</p>'}],async function(){await db(sb.from('crm_businesses').delete().eq('id',b.id));location.hash='pipeline';return 'Removed.';},'Remove');},
+  move:async function(k){await db(sb.from('crm_businesses').update({stage:k}).eq('id',location.hash.slice(3)));await done('Moved to '+stageName(k)+'.');},
+  close:function(id){form('Close without a deal',[{n:'why',l:'Why',req:1}],async function(v){await db(sb.from('crm_notes').insert({business_id:Number(id),body:'Closed: '+v.why}));await db(sb.from('crm_businesses').update({stage:'closed'}).eq('id',id));return 'Closed.';},'Close it');},
+  reopen:async function(id){await db(sb.from('crm_businesses').update({stage:by(id,D.b).closed_from||'new'}).eq('id',id));await done('Reopened.');},
+  plan:function(){
+    var l=D.e.filter(function(e){var c=by(e.contact_id,D.c);return !e.sent_on&&e.step===1&&c.status==='ok'&&c.run!==AGENT&&open(bizOf(c));});
+    if(!l.length){toast('OK some contacts on the Review tab first. Only those get dates.',1);return;}
+    var tue=plus(today(),((9-day(today()).getDay())%7)||7);
+    form('Plan send dates',[{html:'<p>Sets a date on the '+pl(l.length,'email')+' you have OK’d. Nothing is sent. The outreach agent plans its own dates.</p>'},
+      {n:'how',l:'How to send them',t:'radio',v:'space',o:[['space','Space them out','The same number every week. Safer for your email address.'],['all','All on one day','Risks landing in spam, and goes over your weekly limit.']]},
+      {n:'per',l:'How many a week, if spaced out',t:'number',min:1,v:FIRST_PER_WEEK},{n:'on',l:'First day',t:'date',req:1,v:tue}],
+      async function(v){var per=v.how==='all'?l.length:Math.max(1,Number(v.per)||FIRST_PER_WEEK);
+        for(var i=0;i<l.length;i+=per)await db(sb.from('crm_emails').update({planned_on:plus(v.on,7*(i/per))}).in('id',l.slice(i,i+per).map(function(e){return e.id;})));
+        return 'Dates set.';},'Set dates');},
+  xlsx:async function(){
+    if(!window.XLSX)await new Promise(function(ok,no){var s=document.createElement('script');s.src='/assets/vendor/xlsx.full.min.js';s.onload=ok;s.onerror=function(){no(new Error('Could not load the Excel tool.'));};document.head.appendChild(s);});
+    var w=XLSX.utils.book_new(),add=function(n,rows){XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(rows),n);};
+    add('Businesses',D.b.map(function(b){return {Business:b.name,Type:b.segment,Locations:b.locations,Stage:stageName(b.stage),'Next step':b.next_step,By:b.next_step_on,'Deal value':b.deal_value,'Why them':b.about};}));
+    add('Contacts',D.c.map(function(c){return {Business:bizOf(c).name,Name:c.name,Kind:c.kind,Title:c.title,Email:c.email,Status:STATUS[c.status],Note:c.status_note,Run:c.run,Source:c.source_url,Research:c.notes};}));
+    add('Emails',D.e.map(function(e){var c=by(e.contact_id,D.c);return {Business:bizOf(c).name,To:c.name,Address:c.email,Email:e.step,Planned:e.planned_on,Sent:e.sent_on,Subject:e.subject,Answer:e.reply_kind?REPLY[e.reply_kind][0]:'',Answered:e.reply_on,Note:e.reply_note,Text:e.body};}));
+    XLSX.writeFile(w,'413-outreach-crm-'+today()+'.xlsx');}
+};
+
+document.addEventListener('click',async function(ev){
+  var t=ev.target.closest('[data-act]');if(!t)return;
+  try{await ACT[t.getAttribute('data-act')](t.getAttribute('data-id'));}catch(e){toast(e.message,1);}
+});
+document.addEventListener('input',function(ev){if(ev.target.id==='q'){F.q=ev.target.value;$('biz').innerHTML=bizList();}});
+document.addEventListener('change',function(ev){if(ev.target.id==='run'){F.run=ev.target.value;render(true);}});
+document.addEventListener('submit',async function(ev){
+  var id=ev.target.id;if(id!=='nextForm'&&id!=='noteForm')return;
+  ev.preventDefault();var v={},bid=Number(location.hash.slice(3));new FormData(ev.target).forEach(function(x,k){v[k]=String(x).trim()||null;});
+  try{
+    if(id==='noteForm'){await db(sb.from('crm_notes').insert({business_id:bid,body:v.body}));await done('Note added.');return;}
+    if(v.deal_value){v.deal_value=Number(v.deal_value.replace(/[$,\s]/g,''));if(!(v.deal_value>=0))throw new Error('Deal value must be a number.');}
+    await db(sb.from('crm_businesses').update(v).eq('id',bid));await done('Saved.');
+  }catch(e){toast(e.message,1);}
+});
+window.addEventListener('hashchange',function(){render().catch(function(e){toast(e.message,1);});});
+
+Platform.ready.then(async function(P){
+  esc=P.esc;sb=P.sb;
+  try{await load();await render();}catch(e){$('app').innerHTML='<div class="card"><h2>Could not load the CRM</h2><p class="muted">'+esc(e.message)+'</p></div>';}
+});
+})();
+</script>
+</body></html>
