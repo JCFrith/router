@@ -29,7 +29,7 @@ assets/
   tools.json          the tool list the hub renders from
   topbar.css          brand variables + top bar (re-theme here)
   styles.css          platform page styles
-  logo-email.png      logo in outreach emails, on white so it survives dark mode. Sent emails load it, so never move it
+  logo-email.png      logo in outreach emails: see-through, with SOLUTION in the gray of the grid lines so it reads on light and dark. Sent emails load it, so never move it. Raise ?v= in mail.js when it changes, because mail apps keep old copies
   vendor/             supabase-js 2.39.7, Leaflet 1.9.4, SheetJS 0.18.5 (pinned copies, no CDN)
 api/
   config.js           GET  public: Supabase URL, anon key, REQUIRE_SIGNIN, Microsoft IDs for the CRM's Send button
