@@ -27,7 +27,7 @@
       return '<div style="font-family:Aptos,Calibri,Arial,sans-serif;font-size:11pt;line-height:1.45">' + esc((body || '').trim()).split(/\n{2,}/).map(function (x) {
           return '<p style="margin:0 0 12pt">' + x.replace(/\n/g, '<br>').replace(/[\w.+-]+@[\w-]+\.[\w.-]*\w/g, '<a href="mailto:$&">$&</a>').replace(/\bwww\.[\w.-]*\w/g, '<a href="https://$&">$&</a>') + '</p>';
         }).join('') +
-        '<p style="margin:0 0 20pt"><img src="' + SITE + '/assets/logo-email.png" width="204" height="46" alt="413 Solution"></p>' +
+        '<p style="margin:0 0 20pt"><img src="' + SITE + '/assets/logo-email.png?v=2" width="204" height="46" alt="413 Solution"></p>' +
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-top:1px solid #DDE2E7;padding:12px 0 0;text-align:center;font-size:9pt;line-height:1.6;color:#6B7680">' +
         esc(footer(address)) + '<br><a href="' + esc(unsub(token)) + '" style="color:#6B7680">Unsubscribe</a></td></tr></table></div>';
     },
