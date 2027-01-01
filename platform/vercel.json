@@ -1,9 +1,29 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/auto-send.js": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "auto-send": {
+      "schedule": "10 9,13 * * 1-5",
+      "timezone": "America/Chicago",
+      "function": "api/auto-send"
+    }
+  },
   "rewrites": [
     {
       "source": "/unsubscribe/:code",
       "destination": "/api/unsubscribe?code=:code"
+    },
+    {
+      "source": "/mailbox",
+      "destination": "/microsoft.html"
     }
   ],
   "redirects": [

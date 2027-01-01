@@ -112,6 +112,44 @@ do $$ declare n int; begin
   update crm_settings set mailing_address = 'PO Box 1';
   get diagnostics n = row_count;
   assert n = 1, 'admin sets the mailing address';
+  begin perform 1 from crm_mail_login; raise 'admin could read the Microsoft sign-in';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+-- Only the owner approves an email, and only the words and address they read.
+insert into crm_businesses (name) values ('Zz Approve');
+insert into crm_contacts (business_id, name, email, status) select id, 'Ava', 'ava@ok.test', 'review' from crm_businesses where name = 'Zz Approve';
+insert into crm_emails (contact_id, step, subject, body, planned_on, approved_at)
+  select c.id, n, 'S' || n, 'B' || n, '2027-03-01', now() from crm_contacts c, generate_series(1, 2) n where c.email = 'ava@ok.test';
+create function pg_temp.ok(n int) returns boolean language sql as $$ select approved_at is not null from crm_emails where step = n and contact_id = (select id from crm_contacts where name = 'Ava') $$;
+create function pg_temp.approve(n int, t text, b text) returns void language sql as $$ select crm_approve(id, t, 'S' || n, b) from crm_emails where step = n and contact_id = (select id from crm_contacts where name = 'Ava') $$;
+do $$ begin
+  assert not pg_temp.ok(1) and not pg_temp.ok(2), 'a new email is never approved';
+  begin perform pg_temp.approve(1, 'ava@ok.test', 'B1'); raise 'admin could approve';
+  exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated","app_metadata":{"role":"owner"}}', true);
+do $$ declare c bigint := (select id from crm_contacts where name = 'Ava'); begin
+  begin perform pg_temp.approve(1, 'ava@ok.test', 'Older words'); raise 'approved words that changed' using errcode = 'P0002';
+  exception when raise_exception then null; end;
+  begin perform pg_temp.approve(1, 'old@ok.test', 'B1'); raise 'approved for another address' using errcode = 'P0002';
+  exception when raise_exception then null; end;
+  perform pg_temp.approve(1, 'ava@ok.test', 'B1');
+  assert pg_temp.ok(1) and not pg_temp.ok(2), 'one approval covers one email';
+  assert pg_temp.st('ava@ok.test') = 'ok', 'the person leaves Review';
+  -- This is how the page and the server move dates.
+  insert into crm_emails (contact_id, step, planned_on) values (c, 1, '2027-03-02') on conflict (contact_id, step) do update set planned_on = excluded.planned_on;
+  assert pg_temp.ok(1), 'a new date keeps the approval';
+  update crm_emails set body = 'B1 changed' where contact_id = c and step = 1;
+  assert not pg_temp.ok(1), 'new words need a new approval';
+  update crm_emails set body = 'B1', approved_at = now() where contact_id = c and step = 1;
+  assert not pg_temp.ok(1), 'words and approval cannot change together';
+  perform pg_temp.approve(1, 'ava@ok.test', 'B1');
+  update crm_contacts set email = 'ava.new@ok.test' where id = c;
+  assert not pg_temp.ok(1), 'a new address needs a new approval';
+  update crm_contacts set status = 'hold' where id = c;
+  begin perform pg_temp.approve(1, 'ava.new@ok.test', 'B1'); raise 'approved someone on hold' using errcode = 'P0002';
+  exception when raise_exception then null; end;
 end $$;
 
 set local role anon;
@@ -119,6 +157,10 @@ do $$ begin
   begin perform 1 from crm_businesses; raise 'anon could read';
   exception when insufficient_privilege then null; end;
   begin perform crm_unsubscribe(gen_random_uuid()); raise 'anon could call crm_unsubscribe';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from crm_mail_login; raise 'anon could read the Microsoft sign-in';
+  exception when insufficient_privilege then null; end;
+  begin perform crm_approve(1, '', '', ''); raise 'anon could approve';
   exception when insufficient_privilege then null; end;
 end $$;
 rollback;
