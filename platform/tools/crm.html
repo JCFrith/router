@@ -384,9 +384,6 @@ function day(s){return new Date(s+'T12:00:00');}
 function today(){return iso(new Date());}
 function plus(s,n){var d=day(s);d.setDate(d.getDate()+n);return iso(d);}
 function monday(s){return plus(s,-((day(s).getDay()+6)%7));}
-// Weekdays counted 0, 1, 2 and on from a Monday, so dates can move without landing on a weekend.
-function wd(s){var n=Math.round((day(s)-day('2001-01-01'))/864e5);return Math.floor(n/7)*5+Math.min(n%7,4);}
-function wday(i){return plus('2001-01-01',Math.floor(i/5)*7+i%5);}
 function fmt(s,dow){if(!s)return '';var d=day(s.slice(0,10)),o={month:'short',day:'numeric'};if(dow)o.weekday='short';if(Math.abs(d-new Date())>180*864e5)o.year='numeric';return d.toLocaleDateString('en-US',o);}
 function clock(t){return new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
 function num(n){return Number(n).toLocaleString('en-US');}
@@ -416,6 +413,8 @@ function mails(c){return D.e.filter(function(e){return e.contact_id===c.id;});}
 function bizOf(c){return by(c.business_id,D.b);}
 function sentTo(c){return mails(c).filter(function(e){return e.sent_on;});}
 function draftFor(c){return mails(c).filter(function(e){return !e.sent_on;})[0];}
+// The next email of theirs to read and approve. Approving covers one email, exactly as it stood on the screen.
+function toApprove(c){return (c.status==='review'||c.status==='ok')&&c.email&&open(bizOf(c))&&!answered(c)&&mails(c).filter(function(e){return !e.sent_on&&!e.approved_at&&e.body;})[0]||null;}
 // The email as it goes out. The layout is in /assets/mail.js, shared with the server that sends it.
 function html(e){return Mail.html(e.body,D.s.mailing_address,by(e.contact_id,D.c).unsub_token);}
 function text(e){return Mail.text(e.body,D.s.mailing_address,by(e.contact_id,D.c).unsub_token);}
@@ -436,9 +435,9 @@ function open(b){return b.stage==='new'||b.stage==='emailed';}
 function contactNext(c){
   if(c.status==='stopped'||c.status==='hold')return null;
   if(!c.email)return {c:c,kind:'address',text:'Find an email address'};
-  if(c.status==='review')return {c:c,kind:'ok',text:'Needs your OK'};
   var s=sentTo(c),last=s[s.length-1],n=last?last.step+1:1,d=draftFor(c);
   if(last&&last.reply_kind)return null;
+  if(d?d.body&&!d.approved_at:c.status==='review')return {c:c,kind:'ok',on:d&&d.planned_on,text:last?'Email '+n+' needs your OK':'Needs your OK'};
   if(n>MAX_EMAILS)return {c:c,kind:'done',on:plus(last.sent_on,GAP_DAYS),text:'No answer after '+MAX_EMAILS+' emails. Close it or try someone else'};
   return {c:c,kind:'send',on:(d&&d.planned_on)||(last?plus(last.sent_on,GAP_DAYS):null),text:'Send email '+n};
 }
@@ -459,9 +458,11 @@ function link(act,id,label,cls){return '<button type="button" class="link '+(cls
 function source(c,label){return c.source_url?'<a class="link" target="_blank" rel="noopener noreferrer" href="'+esc(c.source_url)+'">'+label+'</a>':'';}
 function chev(left){return '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="'+(left?'M10 3 5 8l5 5':'m6 3 5 5-5 5')+'"/></svg>';}
 function places(b){return b.locations?num(b.locations)+' locations':'';}
-function toReview(){return D.c.filter(function(c){return c.status==='review'&&c.email&&open(bizOf(c));}).sort(function(x,y){
-  function k(c){var d=draftFor(c);return (d&&d.planned_on||'9')+'|'+(c.run||'')+'|'+bizOf(c).name;}
+function toReview(){return D.c.filter(toApprove).sort(function(x,y){
+  function k(c){var d=toApprove(c);return (d&&d.planned_on||'9')+'|'+(c.run||'')+'|'+bizOf(c).name;}
   return k(x)<k(y)?-1:k(x)>k(y)?1:x.id-y.id;});}
+// Emails without an approval that are planned for the next 7 days. The rest can wait.
+function dueReview(){var end=plus(today(),7);return D.e.filter(function(e){return !e.sent_on&&!e.approved_at&&e.planned_on&&e.planned_on<=end&&toApprove(by(e.contact_id,D.c));});}
 // A follow-up nobody has written yet joins the list on the day it is due, not before.
 function toSend(){return D.c.map(contactNext).filter(function(n){return n&&n.kind==='send'&&open(bizOf(n.c))&&(n.on<=today()||draftFor(n.c)||!sentTo(n.c).length);}).sort(function(x,y){return (x.on||'9')<(y.on||'9')?-1:(x.on||'9')>(y.on||'9')?1:x.c.id-y.c.id;});}
 function when(on){return !on?'No date yet':on===today()?'Today':on<today()?'Late, '+fmt(on):fmt(on,1);}
@@ -469,14 +470,14 @@ function when(on){return !on?'No date yet':on===today()?'Today':on<today()?'Late
 function unsubs(){return D.c.filter(function(c){return c.unsubscribed_at&&new Date(c.unsubscribed_at)>new Date(D.s.unsubs_seen_at);}).sort(function(x,y){return new Date(y.unsubscribed_at)-new Date(x.unsubscribed_at);});}
 function quota(){return Mail.today(D.e.filter(function(e){return e.sent_on;}).map(function(e){return {id:e.id,sent_on:e.sent_on,reply_kind:e.reply_kind,business:bizOf(by(e.contact_id,D.c)).name};}),today(),D.s.bounces_seen);}
 function news(){
-  var l=unsubs(),stop=quota().paused;
-  return (stop?'<section class="news" aria-label="Sending is paused"><div><p><b>Sending is paused.</b> '+stop+'</p><p class="small">Bounces make inboxes treat 413solution.com as spam. Check the addresses you have not emailed yet, then resume.</p></div>'+btn('resume','','Resume sending')+'</section>':'')+(l.length?'<section class="news" aria-label="New unsubscribes"><div>'+l.slice(0,5).map(function(c){var b=bizOf(c);return '<p><b>'+esc(c.name)+'</b> at <a href="#b/'+b.id+'">'+esc(b.name)+'</a> unsubscribed '+esc(clock(c.unsubscribed_at))+'</p>';}).join('')+(l.length>5?'<p>And '+(l.length-5)+' more</p>':'')+
+  var l=unsubs(),stop=quota().paused,auto=autoProblem();
+  return (auto?'<section class="news" aria-label="Automatic sending needs you"><div><p><b>'+(D.s.auto_on_at?'Automatic sending ran into a problem.':'Automatic sending turned itself off.')+'</b> '+esc(auto)+'</p><p class="small">You can still send from <a href="#send">Send</a>.</p></div>'+(D.s.auto_on_at?'':btn('auto_on','','Turn it on again'))+'</section>':'')+(stop?'<section class="news" aria-label="Sending is paused"><div><p><b>Sending is paused.</b> '+stop+'</p><p class="small">Bounces make inboxes treat 413solution.com as spam. Check the addresses you have not emailed yet, then resume.</p></div>'+btn('resume','','Resume sending')+'</section>':'')+(l.length?'<section class="news" aria-label="New unsubscribes"><div>'+l.slice(0,5).map(function(c){var b=bizOf(c);return '<p><b>'+esc(c.name)+'</b> at <a href="#b/'+b.id+'">'+esc(b.name)+'</a> unsubscribed '+esc(clock(c.unsubscribed_at))+'</p>';}).join('')+(l.length>5?'<p>And '+(l.length-5)+' more</p>':'')+
     '<p class="small">'+(l.length===1?'This person is blocked for good. Everyone else at the company is':'They are blocked for good. Everyone else at those companies is')+' on hold until you decide.</p></div>'+btn('seen','','Got it')+'</section>':'');
 }
 function shell(tab,body){
   function a(id,t,n){return '<a href="#'+id+'"'+(tab===id?' aria-current="page"':'')+'>'+t+(n?' <span class="num">'+n+'</span>':'')+'</a>';}
   return '<div class="head">'+(tab?'<h1>Outreach CRM</h1>':'<div class="t">Outreach CRM</div>')+
-    '<nav class="tabs" aria-label="CRM">'+a('pipeline','Pipeline')+a('calendar','Calendar')+a('review','Review',toReview().length)+a('send','Send',toSend().filter(function(n){return n.on&&n.on<=today();}).length)+a('emails','Sent')+'</nav>'+
+    '<nav class="tabs" aria-label="CRM">'+a('pipeline','Pipeline')+a('calendar','Calendar')+a('review','Review',dueReview().length)+a('send','Send',toSend().filter(function(n){return n.on&&n.on<=today();}).length)+a('emails','Sent')+'</nav>'+
     '<div class="acts"><button type="button" class="btn secondary" data-act="addBiz"><span>Add <span class="xs">a </span>business</span></button><button type="button" class="btn secondary" data-act="log"><span>Log <span class="xs">a sent </span>email</span></button></div></div>'+news()+body;
 }
 // One slot per email in the sequence: sent, planned, written, or nothing yet.
@@ -493,6 +494,7 @@ function standing(c){
   if(last&&last.reply_kind)return pill(last.reply_kind,REPLY[last.reply_kind][0]);
   if(n&&n.kind==='address')return '<span class="over">No email address</span>';
   if(n&&n.kind==='done')return 'No answer after '+MAX_EMAILS;
+  if(n&&n.kind==='ok')return pill('review',n.text);
   if(last&&n)return n.on<=today()?'<span class="over">Email '+(last.step+1)+' is due</span>':'Email '+(last.step+1)+' due '+esc(fmt(n.on));
   return pill(c.status,STATUS[c.status]);
 }
@@ -510,8 +512,8 @@ function pipeline(){
       '<span class="r">'+(!i?pl(set.length,'business')+' in all':!g?'None yet':i===1?emailed+' emailed so far':g+' got this far ('+Math.round(g/emailed*100)+'%)')+'</span>'+
       '<span class="w'+(g?' f-'+s.k:'')+'" style="transform:scaleX('+(set.length?g/set.length:0)+')"></span></button>';
   }).join('');
-  var rv=toReview(),rows=[],days={};
-  if(rv.length)rows.push(todo('review','Now',0,pl(rv.length,'person')+' need'+(rv.length===1?'s':'')+' your OK','One OK covers all of that person’s emails','Review'));
+  var rv=dueReview().length,rows=[],days={};
+  if(rv)rows.push(todo('review','Now',0,pl(rv,'email')+' planned by '+fmt(plus(today(),7))+' need'+(rv===1?'s':'')+' your OK','Nothing goes out until you approve it','Review'));
   D.b.forEach(function(b){if(open(b)||b.stage==='won'||b.stage==='closed')return;var n=businessNext(b);rows.push([n.on||'9',todo('b/'+b.id,n.on?when(n.on):'No date',n.on&&n.on<today(),n.text,b.name)]);});
   toSend().forEach(function(n){var k=n.on||'9';(days[k]=days[k]||[]).push(n);});
   Object.keys(days).forEach(function(k){var l=days[k],on=k==='9'?null:k;rows.push([k,todo('send/'+l[0].c.id,when(on),on&&on<today(),'Send '+pl(l.length,'email'),l.map(function(n){return bizOf(n.c).name;}).filter(function(x,i,a){return a.indexOf(x)===i;}).join(', '))]);});
@@ -552,12 +554,12 @@ function queue(tab,l,id,group,acts,rail,top,empty){
   var at=l.findIndex(function(c){return c.id===id;}),picked=at>-1,last;
   if(!picked)at=id?Math.min(F.at||0,l.length-1):0;
   F.at=at;
-  var c=l[at],b=bizOf(c),d=draftFor(c);
+  var next=tab==='review'?toApprove:draftFor,c=l[at],b=bizOf(c),d=next(c);
   if(id&&!picked)history.replaceState(null,'','#'+tab+'/'+c.id);
   function step(n,k,label){return l[n]?'<a class="icon-btn" id="'+k+'" href="#'+tab+'/'+l[n].id+'" aria-label="'+label+'">'+chev(k==='qprev')+'</a>':'<span class="icon-btn" id="'+k+'" aria-disabled="true">'+chev(k==='qprev')+'</span>';}
   return shell(tab,'<div class="queue'+(id?' picked':'')+'"><nav class="ql" data-tab="'+tab+'" aria-label="'+(tab==='send'?'Emails ready to send':'Emails waiting for your OK')+'">'+(top||'')+
       l.map(function(x,i){var g=group(x),h=g===last?'':(i?'</ul>':'')+'<h2>'+g+'</h2><ul>';last=g;
-        return h+'<li><a href="#'+tab+'/'+x.id+'"'+(i===at?' aria-current="true"':'')+'><b>'+esc(bizOf(x).name)+'</b><span>'+esc(x.name)+(x.title?', '+esc(x.title):'')+'</span></a></li>';}).join('')+'</ul></nav>'+
+        return h+'<li><a href="#'+tab+'/'+x.id+'"'+(i===at?' aria-current="true"':'')+'><b>'+esc(bizOf(x).name)+'</b><span>'+(next(x)&&next(x).step>1?'Email '+next(x).step+' to ':'')+esc(x.name)+(x.title?', '+esc(x.title):'')+'</span></a></li>';}).join('')+'</ul></nav>'+
     '<section class="reader" aria-labelledby="rh"><div class="rbar"><a class="back" href="#'+tab+'">'+chev(1)+'All '+l.length+'</a>'+
       '<div class="name"><h2 id="rh" tabindex="-1"><a href="#b/'+b.id+'">'+esc(b.name)+'</a></h2><span class="muted small">'+places(b)+'</span></div>'+
       '<div class="pos"><span class="num">'+(at+1)+' of '+l.length+'</span>'+step(at-1,'qprev','Previous email')+step(at+1,'qnext','Next email')+'</div><div class="acts">'+acts(c,d)+'</div></div>'+
@@ -568,10 +570,17 @@ function queue(tab,l,id,group,acts,rail,top,empty){
       (people(b).length>1?'<div><h3>Also at '+esc(b.name)+'</h3>'+people(b).filter(function(x){return x.id!==c.id;}).map(function(x){return '<p class="also">'+esc(x.name)+' '+standing(x)+(x.status_note?'<br><span class="muted">'+esc(x.status_note)+'</span>':'')+'</p>';}).join('')+'</div>':'')+
       (b.about?'<div><h3>Why them</h3><p>'+esc(b.about)+'</p></div>':'')+(c.notes?'<div><h3>Research notes</h3><p>'+esc(c.notes)+'</p></div>':'')+'</aside></div></section></div>');
 }
-// The rest of this person's drafts, so one read and one OK covers them all.
+// The rest of this person's drafts in full, so they can be approved here too, one by one.
 function then(c,d){
   var l=mails(c).filter(function(e){return !e.sent_on&&e.step>d.step;});
-  return l.length?'<section class="then"><h3>If nobody answers</h3>'+l.map(function(e){return '<article><p class="muted">Email '+e.step+(e.planned_on?', '+esc(fmt(e.planned_on,1)):'')+'</p><h4>'+esc(e.subject||'No subject')+'</h4><div class="text">'+esc((e.body||'').split('\nRespectfully')[0].trim())+'</div>'+link('edit',e.id,'Change')+'</article>';}).join('')+'</section>':'';
+  return l.length?'<section class="then"><h3>If nobody answers</h3>'+l.map(function(e){return '<article><p class="muted">Email '+e.step+(e.planned_on?', '+esc(fmt(e.planned_on,1)):'')+'</p><h4>'+esc(e.subject||'No subject')+'</h4><div class="text">'+esc((e.body||'').trim())+'</div>'+approval(e)+link('edit',e.id,'Change')+'</article>';}).join('')+'</section>':'';
+}
+function approval(e){return e.approved_at?'<span class="st ok">Approved</span> '+link('unapprove',e.id,'Take it back'):e.body?btn('approve',e.id,'Approve'):'';}
+// Automatic sending: api/auto-send.js sends approved emails at these times.
+function autoProblem(){var s=D.s;return s.auto_note||(s.auto_on_at&&Date.now()-Math.max(new Date(s.auto_on_at),new Date(s.auto_ran_at||0))>72*36e5?'It has not run since '+clock(s.auto_ran_at||s.auto_on_at)+'.':'');}
+function autoNote(){
+  if(!Platform.config.mail||Platform.role!=='owner')return '';
+  return '<div class="plan">'+(D.s.auto_on_at?'<b>Automatic sending is on.</b> Approved emails go out by themselves on their date, weekdays at about 9:15 AM and 1:15 PM Central.'+(D.s.auto_ran_at?' Last run '+esc(clock(D.s.auto_ran_at))+'.':'')+'<br>'+link('auto_off','','Turn it off'):'<b>Automatic sending is off.</b> Approved emails wait here until you press Send.<br>'+link('auto_on','','Turn it on'))+'</div>';
 }
 // True when the site can send this one itself. Until Microsoft is set up, and as a fallback, emails are pasted into Outlook.
 function direct(c,d){return !!(Platform.config.mail&&Platform.role==='owner'&&D.s.mailing_address&&d&&d.body&&open(bizOf(c))&&!answered(c));}
@@ -585,9 +594,9 @@ function replyNote(){
   return '<div class="plan'+(late?' late':'')+'">'+(t?'Inbox last checked for replies '+esc(clock(t))+'.':'The inbox has not been checked for replies yet.')+(late?' Look there yourself before you send a follow-up.':'')+'</div>';
 }
 function review(id){
-  return queue('review',toReview(),id,function(c){var d=draftFor(c);return d&&d.planned_on?'Week of '+esc(fmt(monday(d.planned_on))):'No date yet';},
-    function(c){return btn('ok',c.id,'OK to email','')+btn('hold',c.id,'Hold')+btn('reject',c.id,'Do not email','danger');},
-    function(c,d){return '<div class="quiet">'+(d?link('edit',d.id,'Change the wording'):'')+source(c,'Where the contact came from')+'</div>';},'<p class="plan">An OK sends nothing. It covers all of that person’s emails and moves them to Send.</p>',
+  return queue('review',toReview(),id,function(c){var d=toApprove(c);return d&&d.planned_on?'Week of '+esc(fmt(monday(d.planned_on))):'No date yet';},
+    function(c,d){return btn('approve',d.id,'Approve','')+btn('hold',c.id,'Hold')+btn('reject',c.id,'Do not email','danger');},
+    function(c,d){return '<div class="quiet">'+(d?link('edit',d.id,'Change the wording'):'')+source(c,'Where the contact came from')+'</div>';},'<p class="plan">'+(D.s.auto_on_at?'Automatic sending is on. Each email you approve goes out by itself on its date.':'Approving sends nothing. It moves that one email to Send.')+' If the words change later, it comes back here.</p>',
     '<p>No emails are waiting for your OK</p>'+(toSend().length?'<a class="btn" href="#send">Go to Send</a>':btn('addBiz','','Add a business')));
 }
 function send(id){
@@ -601,19 +610,19 @@ function send(id){
       if(direct(c,d))return btn('mail',d.id,sendLabel(),'');
       var opened=F.opened===c.id,cls=opened?'secondary':'';
       return opener(c,cls)+btn('sent',d.id,'I sent it',opened?'':'secondary');},
-    function(c,d){return (d&&d.body?'<p>'+(direct(c,d)?signedIn()?'Send emails this to '+esc(c.name)+' from chase@413solution.com right away. It cannot be undone.':'Sign in to Microsoft, then this button sends the email. Nothing goes out until you press Send.':'Open in Outlook also copies this email. In Outlook, click in the message, paste it and send.')+'</p>':'')+(d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
-      '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+(direct(c,d)?link('opened',c.id,'Open in Outlook instead')+link('sent',d.id,'Mark as sent'):D.s.mailing_address?link('copy',d.id,'Copy the email'):''):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
-    '<div class="plan"><span class="num'+(q.n>=q.max?' over':'')+'">'+q.n+' of '+q.max+'</span> emails sent today<br><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div>'+replyNote()+'<div class="plan">'+addressNote()+'</div>',
-    '<p>No emails are ready to send. OK them on Review first.</p>'+(toReview().length?'<a class="btn" href="#review">Go to Review</a>':''));
+    function(c,d){return (d&&d.body?'<p>'+(direct(c,d)?(D.s.auto_on_at&&d.planned_on?'Goes out by itself on '+esc(fmt(d.planned_on<today()?today():d.planned_on,1))+', or on the next run with room under the daily limit. ':'')+(signedIn()?'Send emails this to '+esc(c.name)+' from chase@413solution.com right away. It cannot be undone.':'To send it now, sign in to Microsoft first, then press Send.'):'Open in Outlook also copies this email. In Outlook, click in the message, paste it and send.')+'</p>':'')+(d&&d.step>1?'<p>Email '+d.step+' of '+MAX_EMAILS+'. The last one went out '+esc(fmt(sentTo(c).slice(-1)[0].sent_on))+'.</p>':'')+
+      '<div class="quiet">'+(d?link('edit',d.id,'Change the wording or date')+(direct(c,d)?link('opened',c.id,'Open in Outlook instead')+link('sent',d.id,'Mark as sent'):D.s.mailing_address?link('copy',d.id,'Copy the email'):''):'')+(d&&d.approved_at?link('unapprove',d.id,'Take back the approval'):'')+link('hold',c.id,'Put on hold')+link('reject',c.id,'Do not email','danger')+'</div>';},
+    autoNote()+'<div class="plan"><span class="num'+(q.n>=q.max?' over':'')+'">'+q.n+' of '+q.max+'</span> emails sent today<br><span class="num'+(w.first>FIRST_PER_WEEK?' over':'')+'">'+w.first+' of '+FIRST_PER_WEEK+'</span> first emails sent this week</div>'+replyNote()+'<div class="plan">'+addressNote()+'</div>',
+    '<p>No emails are ready to send. Approve them on Review first.</p>'+(toReview().length?'<a class="btn" href="#review">Go to Review</a>':''));
 }
 
 // Everyone who gets an email, by day. Weekends only show when something is on one.
-var MARK={sent:'Sent',ok:'OK to send',review:'Needs your OK',late:'Late',hold:'On hold',address:'No email address'};
+var MARK={sent:'Sent',ok:'Approved',review:'Needs your OK',late:'Late',hold:'On hold',address:'No email address'};
 function calendar(ym){
   var l=[],n=today();
   D.e.forEach(function(e){var c=by(e.contact_id,D.c),b=bizOf(c),on=e.sent_on||e.planned_on;
     if(!on||!e.sent_on&&(c.status==='stopped'||!open(b)||answered(c)))return;
-    l.push({e:e,c:c,b:b,on:on,k:e.sent_on?'sent':c.status==='hold'?'hold':!c.email?'address':on<n?'late':c.status});});
+    l.push({e:e,c:c,b:b,on:on,k:e.sent_on?'sent':c.status==='hold'?'hold':!c.email?'address':on<n?'late':e.approved_at&&c.status==='ok'?'ok':'review'});});
   l.sort(function(x,y){return x.on<y.on?-1:x.on>y.on?1:x.e.step-y.e.step||x.b.name.localeCompare(y.b.name);});
   if(!ym){var up=l.filter(function(x){return !x.e.sent_on&&x.on>=n;})[0];ym=(up?up.on:n).slice(0,7);}
   var first=ym+'-01',mon=monday(first),end=monday(plus(first,31).slice(0,8)+'01'),wide,days=[],i;
@@ -650,8 +659,8 @@ function emailRow(c,i,at,main){
   var e=mails(c).filter(function(x){return x.step===i;})[0],s=sentTo(c),last=s[s.length-1],next=draftFor(c)===e,off=c.status==='stopped';
   if(!e)return '<li class="nil"><span class="slot">'+i+'</span><span>Not written</span></li>';
   var acts=e.sent_on?(e===last?btn('answer',e.id,e.reply_kind?'Change the answer':'Log their answer',main&&!e.reply_kind&&!draftFor(c)?'':'secondary'):'')+(e.reply_kind?'':link('sent',e.id,'Fix the date')):
-    (c.status==='ok'&&next?direct(c,e)?btn('mail',e.id,sendLabel(),main?'':'secondary')+link('opened',c.id,'Open in Outlook instead')+link('sent',e.id,'Mark as sent'):opener(c,main?'':'secondary')+btn('sent',e.id,'I sent it'):'')+(off||!D.s.mailing_address?'':link('copy',e.id,'Copy the email'))+link('edit',e.id,'Change the wording or date');
-  return '<li id="e'+e.id+'"><details'+(at?at===e.id?' open':'':main&&e===(draftFor(c)||last)?' open':'')+'><summary><span class="slot '+(e.sent_on?'sent':off?'':e.planned_on?'plan':'draft')+'"><span class="sr">Email </span>'+i+'</span><span class="on">'+(e.sent_on?'Sent '+esc(fmt(e.sent_on)):off?'Will not go out':e.planned_on?esc(fmt(e.planned_on,1)):'No date yet')+'</span><span class="subj">'+esc(e.subject||'No subject')+'</span>'+chev()+'</summary><div class="em">'+
+    (toApprove(c)&&!e.approved_at&&e.body?btn('approve',e.id,'Approve',main&&next?'':'secondary'):'')+(c.status==='ok'&&next&&(e.approved_at||!e.body)?direct(c,e)?btn('mail',e.id,sendLabel(),main?'':'secondary')+link('opened',c.id,'Open in Outlook instead')+link('sent',e.id,'Mark as sent'):opener(c,main?'':'secondary')+btn('sent',e.id,'I sent it'):'')+(off||!D.s.mailing_address?'':link('copy',e.id,'Copy the email'))+link('edit',e.id,'Change the wording or date')+(e.approved_at&&!off?link('unapprove',e.id,'Take back the approval'):'');
+  return '<li id="e'+e.id+'"><details'+(at?at===e.id?' open':'':main&&e===(draftFor(c)||last)?' open':'')+'><summary><span class="slot '+(e.sent_on?'sent':off?'':e.planned_on?'plan':'draft')+'"><span class="sr">Email </span>'+i+'</span><span class="on">'+(e.sent_on?'Sent '+esc(fmt(e.sent_on)):off?'Will not go out':(e.planned_on?esc(fmt(e.planned_on,1)):'No date yet')+(e.approved_at?'<br>Approved':''))+'</span><span class="subj">'+esc(e.subject||'No subject')+'</span>'+chev()+'</summary><div class="em">'+
     (e.reply_kind?'<div class="answer">'+pill(e.reply_kind,REPLY[e.reply_kind][0])+' '+esc(fmt(e.reply_on))+(e.reply_note?'<br>'+esc(e.reply_note):'')+'</div>':'')+
     (e.body?'<div class="paper">'+html(e)+'</div>':'<p class="muted">No text saved</p>')+'<div class="acts">'+acts+'</div></div></details></li>';
 }
@@ -661,7 +670,7 @@ function personCard(c,main,at){
     (c.unsubscribed_at?'<p class="small muted">Unsubscribed '+esc(clock(c.unsubscribed_at))+'</p>':c.status_note?'<p class="small muted">'+esc(c.status_note)+'</p>':'')+
     (mails(c).length?'<ol class="seq">'+STEPS.map(function(i){return emailRow(c,i,at,main);}).join('')+'</ol>':'<p class="small muted">No emails written yet</p>')+
     (c.notes?'<details><summary>Research notes</summary><p class="small">'+esc(c.notes)+'</p></details>':'')+
-    '<div class="acts foot">'+(c.status!=='ok'&&c.email&&!c.unsubscribed_at&&!s.some(function(e){return e.reply_kind==='opt_out';})?btn('ok',c.id,'OK to email',main&&c.status==='review'?'':'secondary'):'')+(n&&n.kind==='send'&&!draftFor(c)?btn('logTo',c.id,'Log email '+(last?last.step+1:1)+' as sent'):'')+
+    '<div class="acts foot">'+(c.status!=='ok'&&!toApprove(c)&&c.email&&!c.unsubscribed_at&&!s.some(function(e){return e.reply_kind==='opt_out';})?btn('ok',c.id,'OK to email',main&&c.status==='review'?'':'secondary'):'')+(n&&n.kind==='send'&&!draftFor(c)?btn('logTo',c.id,'Log email '+(last?last.step+1:1)+' as sent'):'')+
     '<div class="quiet">'+(c.status==='ok'||c.status==='review'?link('hold',c.id,'Hold'):'')+link('editC',c.id,'Edit')+source(c,'Source')+(c.status==='ok'||c.status==='review'?link('reject',c.id,'Do not email','danger'):'')+(s.length?'':link('rmC',c.id,'Remove','danger'))+'</div></div></article>';
 }
 // What is known about the company. Anything not found says Unknown.
@@ -733,21 +742,20 @@ function form(title,fields,save,label){
 }
 var KIND={n:'kind',l:'Is this a person or a department?',t:'radio',v:'person',o:[['person','A person'],['department','A department or shared inbox']]};
 async function saveDates(l,f){await db(sb.from('crm_emails').upsert(l.map(function(e){return {contact_id:e.contact_id,step:e.step,planned_on:f(e)};}),{onConflict:'contact_id,step'}));}
-// Sending on another day than planned moves the rest of that company's dates by as much, so the gaps stay.
-async function shift(e,on){
-  var n=e.planned_on?wd(on)-wd(e.planned_on):0,b=by(e.contact_id,D.c).business_id;
-  var l=n?D.e.filter(function(x){return x!==e&&!x.sent_on&&x.planned_on&&x.planned_on>=e.planned_on&&by(x.contact_id,D.c).business_id===b;}):[];
-  if(l.length)await saveDates(l,function(x){return wday(wd(x.planned_on)+n);});
-  return async function(){if(l.length)await saveDates(l,function(x){return x.planned_on;});};
-}
+// An email sent on another day than planned moves the rest of that company's dates along. The Send button does this on the server.
 async function markSent(e,on){
+  var b=by(e.contact_id,D.c).business_id,l=Mail.later(D.e.filter(function(x){return !x.sent_on&&by(x.contact_id,D.c).business_id===b;}),e,on);
+  l.forEach(function(x){x.was=D.e.find(function(y){return y.contact_id===x.contact_id&&y.step===x.step;}).planned_on;});
   await db(sb.from('crm_emails').update({sent_on:on}).eq('id',e.id));
-  var undo=await shift(e,on);
-  return async function(){await db(sb.from('crm_emails').update({sent_on:null}).eq('id',e.id));await undo();};
+  if(l.length)await saveDates(l,function(x){return x.planned_on;});
+  return async function(){
+    await db(sb.from('crm_emails').update({sent_on:null}).eq('id',e.id));
+    if(l.length)await saveDates(l,function(x){return x.was;});
+  };
 }
-// On the Send tab, move on to the next person in the list.
-function nextUp(c){var l=toSend(),i=l.findIndex(function(n){return n.c===c;}),to=l[i+1]||l[i-1];
-  if(to&&/^#send/.test(location.hash))history.replaceState(null,'','#send/'+to.c.id);}
+// On Review and Send, move on to the next person in the list.
+function nextUp(tab,l,c){var i=l.indexOf(c),to=l[i+1]||l[i-1];
+  if(to&&location.hash.indexOf('#'+tab)===0)history.replaceState(null,'','#'+tab+'/'+to.id);}
 // Emails go out on the owner's own Microsoft sign-in. The pass can only send mail as that person, lasts about an hour,
 // and stays in this page's memory.
 var MS={}, MS_BACK=location.origin+'/microsoft.html', MS_SCOPE='https://graph.microsoft.com/Mail.Send';
@@ -756,23 +764,25 @@ function sendLabel(){return signedIn()?'Send':'Sign in to send';}
 function msUrl(end){return 'https://login.microsoftonline.com/'+Platform.config.mail.tenant+'/oauth2/v2.0/'+end;}
 function url64(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');}
 function random(){return url64(crypto.getRandomValues(new Uint8Array(32)));}
-async function signIn(){
+// `auto` keeps the sign-in on the server instead, for automatic sending (api/mailbox.js).
+async function signIn(auto){
   // Open the window before waiting on anything, or the browser blocks it.
   var w=window.open('about:blank','microsoft','popup,width=500,height=650');
   if(!w)throw new Error('Your browser blocked the Microsoft window. Allow pop-ups for this site, then try again.');
-  MS={state:random(),verifier:random()};
+  MS={state:random(),verifier:random(),auto:auto};
   var hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(MS.verifier));
-  w.location=msUrl('authorize')+'?'+new URLSearchParams({client_id:Platform.config.mail.client,response_type:'code',response_mode:'fragment',redirect_uri:MS_BACK,scope:MS_SCOPE,
+  w.location=msUrl('authorize')+'?'+new URLSearchParams({client_id:Platform.config.mail.client,response_type:'code',response_mode:'fragment',redirect_uri:auto?location.origin+'/mailbox':MS_BACK,scope:MS_SCOPE+(auto?' offline_access openid profile':''),
     login_hint:'chase@413solution.com',state:MS.state,code_challenge:url64(hash),code_challenge_method:'S256'});
 }
 // The answer comes back through microsoft.html. Signing in never sends anything by itself.
 var msBack=new BroadcastChannel('microsoft');
 msBack.onmessage=async function(m){
-  var q=new URLSearchParams(m.data),verifier=MS.verifier;
+  var q=new URLSearchParams(m.data),verifier=MS.verifier,auto=MS.auto;
   if(!MS.state||q.get('state')!==MS.state)return;
   MS={};
   try{
     if(!q.get('code'))throw new Error(q.get('error_description')||q.get('error')||'');
+    if(auto){await Platform.api('/api/mailbox',{method:'POST',body:{code:q.get('code'),verifier:verifier}});await done('Automatic sending is on.');return;}
     var r=await fetch(msUrl('token'),{method:'POST',body:new URLSearchParams({client_id:Platform.config.mail.client,grant_type:'authorization_code',code:q.get('code'),redirect_uri:MS_BACK,scope:MS_SCOPE,code_verifier:verifier})}),d=await r.json();
     if(!d.access_token)throw new Error(d.error_description||'');
     MS={pass:d.access_token,until:Date.now()+(d.expires_in-120)*1000};
@@ -781,13 +791,12 @@ msBack.onmessage=async function(m){
 };
 // The server sends the saved draft and marks it sent. It refuses if the draft is not what this page shows, or already went out.
 async function deliver(e,c){
-  var r,late='';
+  var r;
   try{r=await Platform.api('/api/send',{method:'POST',body:{id:e.id,to:c.email,subject:e.subject,body:e.body,microsoft:MS.pass}});}
   catch(x){if(x.status===502)MS={};await load();await render(true);throw x.status?x:new Error('The connection dropped. Look in Sent Items in Outlook before you send this one again.');}
-  nextUp(c);
-  try{await shift(e,r.sent_on);}catch(x){late=' The later dates for this business did not move: '+x.message;}
+  nextUp('send',toSend().map(function(n){return n.c;}),c);
   F.sentAt=Date.now();
-  return 'Sent to '+c.name+' at '+bizOf(c).name+'.'+late;
+  return 'Sent to '+c.name+' at '+bizOf(c).name+'.'+(r.late?' '+r.late:'');
 }
 async function logSent(c,on,subject){
   var s=sentTo(c),step=s.length?s[s.length-1].step+1:1,d=mails(c).filter(function(e){return e.step===step;})[0];
@@ -796,6 +805,7 @@ async function logSent(c,on,subject){
   if(c.status==='review')await db(sb.from('crm_contacts').update({status:'ok',status_note:null}).eq('id',c.id));
   return 'Logged email '+step+' to '+c.name+'.'+(c.status==='stopped'?' This contact is marked Do not email.':'');
 }
+async function unapprove(id){await db(sb.from('crm_emails').update({approved_at:null}).eq('id',id));}
 async function setStatus(id,status,note){await db(sb.from('crm_contacts').update({status:status,status_note:note||null}).eq('id',id));}
 
 function opened(id){F.opened=Number(id);document.querySelectorAll('.rbar .acts .btn').forEach(function(x){x.classList.toggle('secondary',x.getAttribute('data-act')!=='sent');});}
@@ -821,7 +831,7 @@ var ACT={
   logTo:function(id){var c=by(id,D.c);form('Log an email to '+c.name,[{n:'on',l:'Date sent',t:'date',req:1,v:today(),max:today()},{n:'subject',l:'Subject'}],function(v){return logSent(c,v.on,v.subject);},'Log it');},
   sent:function(id){var e=by(id,D.e),c=by(e.contact_id,D.c),was=e.sent_on;
     if(was)return form('Fix the date',[{n:'on',l:'Date sent',t:'date',v:was,max:today(),hint:'Clear the date if it was not sent after all.'}],async function(v){await db(sb.from('crm_emails').update({sent_on:v.on}).eq('id',e.id));return v.on?'Marked as sent '+fmt(v.on)+'.':'Back to not sent.';});
-    nextUp(c);
+    nextUp('send',toSend().map(function(n){return n.c;}),c);
     return markSent(e,today()).then(function(undo){return done('Email '+e.step+' to '+c.name+' marked as sent today.',async function(){await undo();await back('send',c.id);});});},
   mail:async function(id,t){
     if(!signedIn())return signIn();
@@ -836,7 +846,9 @@ var ACT={
   answer:function(id){var e=by(id,D.e),c=by(e.contact_id,D.c);
     form('What did '+c.name+' say?',[{n:'reply_kind',l:'Their answer',t:'radio',v:e.reply_kind,o:Object.keys(REPLY).map(function(k){return [k].concat(REPLY[k]);})},{n:'reply_on',l:'Date',t:'date',req:1,v:e.reply_on||today(),max:today()},{n:'reply_note',l:'In their words, or a short note',t:'area',rows:3,v:e.reply_note}],
       async function(v){await db(sb.from('crm_emails').update(v).eq('id',e.id));return 'Answer logged.';});},
-  edit:function(id){var e=by(id,D.e);form('Change this email',[{n:'subject',l:'Subject',v:e.subject},{n:'body',l:'Email',t:'area',rows:14,v:e.body},{n:'planned_on',l:'Planned send date',t:'date',v:e.planned_on}],async function(v){await db(sb.from('crm_emails').update(v).eq('id',e.id));});},
+  edit:function(id){var e=by(id,D.e);form('Change this email',[{n:'subject',l:'Subject',v:e.subject},{n:'body',l:'Email',t:'area',rows:14,v:e.body},{n:'planned_on',l:'Planned send date',t:'date',v:e.planned_on}],async function(v){
+    var now=(await db(sb.from('crm_emails').update(v).eq('id',e.id).select('approved_at')))[0];
+    return e.approved_at&&!now.approved_at?'Saved. The words changed, so it needs your OK again.':'Saved.';});},
   copy:function(id){var e=by(id,D.e);copyMail(e);if($('rh'))opened(e.contact_id);toast('Copied with the logo, footer and unsubscribe link.');},
   opened:async function(id){
     var c=by(id,D.c),d=draftFor(c),w,now;
@@ -851,10 +863,23 @@ var ACT={
   },
   resume:async function(){await db(sb.from('crm_settings').update({bounces_seen:quota().bounced}).eq('id',1));await done('Sending is on again.');},
   seen:async function(){await db(sb.from('crm_settings').update({unsubs_seen_at:unsubs()[0].unsubscribed_at}).eq('id',1));await done();},
+  // The database checks that these are still the saved words and address.
+  approve:async function(id){
+    var e=by(id,D.e),c=by(e.contact_id,D.c),was={status:c.status,status_note:c.status_note};
+    if(Date.now()-F.okAt<600)return;
+    var l=toReview(),top=toApprove(c)===e;
+    try{await db(sb.rpc('crm_approve',{p_id:e.id,p_to:c.email,p_subject:e.subject,p_body:e.body}));}catch(x){await done();throw x;}
+    if(top)nextUp('review',l,c);
+    await done();F.okAt=Date.now();
+    toast('Approved email '+e.step+' to '+c.name+' at '+bizOf(c).name+'.',0,async function(){await unapprove(e.id);if(was.status==='review')await setStatus(c.id,was.status,was.status_note);await back('review',c.id);});
+  },
+  unapprove:async function(id){await unapprove(id);await done('Approval taken back. It will not go out.');},
+  auto_on:function(){form('Turn on automatic sending',[{html:'<p>Emails you approved go out by themselves on their date, weekdays at about 9:15 AM and 1:15 PM Central. Anything you have not approved stays here.</p><p>Microsoft asks you to sign in once as chase@413solution.com. The CRM then keeps a permission to send mail as you until you turn this off.</p>'}],async function(){await signIn(true);return 'Finish in the Microsoft window.';},'Sign in to Microsoft');},
+  auto_off:async function(){await Platform.api('/api/mailbox',{method:'DELETE'});await done('Automatic sending is off. Approved emails wait in Send.');},
   ok:async function(id){var was=by(id,D.c);await setStatus(id,'ok');await done();var c=by(id,D.c);
     // The database refuses anyone on the do-not-email list.
     if(c.status!=='ok')toast(c.name+' was not approved. '+(c.status_note||''),1);
-    else toast(c.name+' at '+bizOf(c).name+' is OK to email.',0,async function(){await setStatus(id,was.status,was.status_note);await back('review',id);});},
+    else toast(c.name+' at '+bizOf(c).name+' is OK to email.'+(toApprove(c)?' Each email still needs your approval.':''),0,async function(){await setStatus(id,was.status,was.status_note);await back('review',id);});},
   hold:function(id){form('Put '+by(id,D.c).name+' on hold',[{n:'note',l:'Why',req:1}],async function(v){await setStatus(id,'hold',v.note);return 'On hold.';},'Hold');},
   reject:function(id){form('Do not email '+by(id,D.c).name,[{n:'note',l:'Why',req:1,hint:'The outreach agent reads these reasons to choose better contacts.'}],async function(v){await setStatus(id,'stopped',v.note);return 'Marked Do not email.';},'Do not email');},
   addBiz:function(){form('Add a business',[{n:'name',l:'Name',req:1},{n:'locations',l:'US locations',t:'number',min:0},{n:'segment',l:'Type of business'},{n:'about',l:'Why them',t:'area',rows:3}],async function(v){var b=(await db(sb.from('crm_businesses').insert(v).select()))[0];await load();location.hash='b/'+b.id;return 'Added. Now add a person or department.';},'Add');},
@@ -869,8 +894,8 @@ var ACT={
   move_dates:function(){
     var l=D.e.filter(function(e){return !e.sent_on&&e.planned_on;}),live=l.filter(function(e){return by(e.contact_id,D.c).status!=='stopped';}).map(function(e){return e.planned_on;}).sort()[0];
     form('Move the dates',[{html:'<p>Moves every email that has not gone out, so the first one goes on the day you pick. The order and the gaps stay the same.</p>'},{n:'on',l:'First day',t:'date',req:1,v:live<today()?today():live,min:today()}],
-      async function(v){var on=v.on,w=day(on).getDay();if(w%6===0)on=plus(on,w?2:1);var n=wd(on)-wd(live);
-        await saveDates(l,function(e){return wday(wd(e.planned_on)+n);});return 'Dates moved. The first one is '+fmt(on,1)+'.';},'Move them');},
+      async function(v){var on=v.on,w=day(on).getDay();if(w%6===0)on=plus(on,w?2:1);var n=Mail.wd(on)-Mail.wd(live);
+        await saveDates(l,function(e){return Mail.wday(Mail.wd(e.planned_on)+n);});return 'Dates moved. The first one is '+fmt(on,1)+'.';},'Move them');},
   address:function(){form('Mailing address for your emails',[{n:'mailing_address',l:'Mailing address',t:'area',rows:5,req:1,v:D.s.mailing_address,hint:'A PO box or a registered private mailbox works. It prints in the footer of every email, so do not use your home.'}],
     async function(v){await db(sb.from('crm_settings').update(v).eq('id',1));return 'Saved. It is on every email now.';});},
   xlsx:async function(){
@@ -878,7 +903,7 @@ var ACT={
     var w=XLSX.utils.book_new(),add=function(n,rows){XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(rows),n);};
     add('Businesses',D.b.map(function(b){return {Business:b.name,Type:b.segment,Locations:b.locations,'Top states':(b.profile||{}).states,'Insurance company':(b.profile||{}).insurer||'Unknown','About the insurance':(b.profile||{}).insurer_note,Broker:(b.profile||{}).broker||'Unknown','About the broker':(b.profile||{}).broker_note,Stage:stageName(b.stage),'Next step':b.next_step,By:b.next_step_on,'Deal value':b.deal_value,'Why them':b.about};}));
     add('Contacts',D.c.map(function(c){return {Business:bizOf(c).name,Name:c.name,Kind:c.kind,Title:c.title,Email:c.email,Status:STATUS[c.status],Note:c.status_note,Unsubscribed:c.unsubscribed_at?new Date(c.unsubscribed_at).toLocaleString('en-US'):'',Run:c.run,Source:c.source_url,Research:c.notes};}));
-    add('Emails',D.e.map(function(e){var c=by(e.contact_id,D.c);return {Business:bizOf(c).name,To:c.name,Address:c.email,Email:e.step,Planned:e.planned_on,Sent:e.sent_on,Subject:e.subject,Answer:e.reply_kind?REPLY[e.reply_kind][0]:'',Answered:e.reply_on,Note:e.reply_note,Text:text(e)};}));
+    add('Emails',D.e.map(function(e){var c=by(e.contact_id,D.c);return {Business:bizOf(c).name,To:c.name,Address:c.email,Email:e.step,Planned:e.planned_on,Approved:e.approved_at?new Date(e.approved_at).toLocaleString('en-US'):'',Sent:e.sent_on,Subject:e.subject,Answer:e.reply_kind?REPLY[e.reply_kind][0]:'',Answered:e.reply_on,Note:e.reply_note,Text:text(e)};}));
     XLSX.writeFile(w,'413-outreach-crm-'+today()+'.xlsx');}
 };
 

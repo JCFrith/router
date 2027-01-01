@@ -1,15 +1,28 @@
 // An outreach email as it goes out: the stored text, then the logo, the mailing address and the person's own unsubscribe link.
-// The CRM page shows and copies it, api/send.js sends it. One file, so the email on the page is the email that goes out.
-// Also the sending limits, which both of them need.
+// The CRM page shows and copies it, lib/outbox.js sends it. One file, so the email on the page is the email that goes out.
+// Also the sending limits and how dates move, which both of them need.
 (function (root) {
   var SITE = 'https://tools.413solution.com';
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function footer(address) { return (address || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).join(' | '); }
   function unsub(token) { return SITE + '/unsubscribe/' + token; }
   function isTest(business) { return /\(test\)/i.test(business); }
+  // Weekdays counted 0, 1, 2 and on from a Monday, so dates can move without landing on a weekend.
+  var MON = Date.parse('2001-01-01');
+  function wd(s) { var n = Math.round((Date.parse(s) - MON) / 864e5); return Math.floor(n / 7) * 5 + Math.min(n % 7, 4); }
+  function wday(i) { return new Date(MON + (Math.floor(i / 5) * 7 + i % 5) * 864e5).toISOString().slice(0, 10); }
   var Mail = {
     footer: footer,
     isTest: isTest,
+    wd: wd,
+    wday: wday,
+    // Email `e` went out on `day`, not on the day it was planned for. `l` is every unsent email of that company: returns the
+    // later ones with dates moved by as much, so the gaps stay.
+    later: function (l, e, day) {
+      var n = e.planned_on ? wd(day) - wd(e.planned_on) : 0;
+      return !n ? [] : l.filter(function (x) { return x.planned_on && x.planned_on >= e.planned_on && !(x.contact_id === e.contact_id && x.step === e.step); })
+        .map(function (x) { return { contact_id: x.contact_id, step: x.step, planned_on: wday(wd(x.planned_on) + n) }; });
+    },
     // What may still go out on `day`. A new sender climbs slowly, and stops when addresses bounce, so inboxes keep trusting the domain.
     // `sent` is every email that went out: {id, sent_on, reply_kind, business}. `seen` is how many bounces the owner already looked into.
     today: function (sent, day, seen) {

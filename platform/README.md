@@ -12,7 +12,7 @@ The rest of the `JCFrith/router` repo is the legacy route planner on GitHub Page
 index.html            hub (served at /)
 login.html            sign in, forgot password
 reset.html            set a new password from a recovery or invite email
-microsoft.html        return page of the small Microsoft sign-in window
+microsoft.html        return page of the small Microsoft sign-in window (also served at /mailbox)
 account.html          own profile and password
 admin.html            user management (Admin, Owner)
 tools/                one page per tool
@@ -25,7 +25,7 @@ tools/                one page per tool
   next-tool.html      coming-soon placeholder
 assets/
   auth.js             shared gate, top bar, Platform.api() helper
-  mail.js             layout of an outreach email (logo, footer, unsubscribe link), used by crm.html and api/send.js
+  mail.js             layout of an outreach email (logo, footer, unsubscribe link), used by crm.html and lib/outbox.js
   tools.json          the tool list the hub renders from
   topbar.css          brand variables + top bar (re-theme here)
   styles.css          platform page styles
@@ -35,6 +35,8 @@ api/
   config.js           GET  public: Supabase URL, anon key, REQUIRE_SIGNIN, Microsoft IDs for the CRM's Send button
   me.js               GET/PUT own profile, POST {action:"password_changed"}
   send.js             POST send one saved outreach email from the 413 mailbox (Owner only)
+  mailbox.js          POST/DELETE turn automatic sending on or off (Owner only)
+  auto-send.js        no public address: Vercel runs it on the schedule in vercel.json, sends approved emails that are due
   unsubscribe.js      GET/POST public page behind the link in every outreach email (/unsubscribe/<code>)
   admin/users.js      GET list, POST create
   admin/reset.js      POST temp password or recovery email
@@ -86,9 +88,13 @@ The first Owner for this build is `chase@413solution.com` (set by `supabase/migr
 - Authentication > URL Configuration > Redirect URLs: add `https://tools.413solution.com/reset.html` (production domain; 413-platform.vercel.app redirects there).
 - Email delivery: Supabase's built-in mailer is rate-limited and meant for testing. For reliable invite and recovery emails, configure custom SMTP.
 
+## Approving outreach email
+
+Nothing goes out, by hand or by itself, without `crm_emails.approved_at`. Only the owner can set it, one email at a time, through `crm_approve`, which checks that the words and the address are still the ones on the screen. Changing the subject, the body or the address clears it (triggers in migration 009); moving the date does not. No scheduled job or script may set it.
+
 ## Sending outreach email
 
-The CRM's Send button sends through Microsoft Graph as `chase@413solution.com`, on the owner's own Microsoft sign-in. There is no stored password, key or pass, and no administrator consent.
+`lib/outbox.js` holds the rules for every send. The CRM's Send button sends through Microsoft Graph as `chase@413solution.com`, on the owner's own Microsoft sign-in. It stores no password, key or pass, and needs no administrator consent.
 The browser signs in (authorization code with PKCE, scope `Mail.Send`) through `microsoft.html`, keeps the pass in page memory for about an hour, and hands it to `api/send.js` with each email. Signing in never sends anything.
 Until both variables above are set, the CRM keeps its copy and paste flow.
 
@@ -99,13 +105,24 @@ Until both variables above are set, the CRM keeps its copy and paste flow.
 
 Do not add the Application permission `Mail.Send`. It would let the app send from every mailbox in the tenant.
 
+## Automatic sending
+
+Off until the owner turns it on in the CRM's Send tab. `api/auto-send.js` runs on weekdays at 9:10 AM and 1:10 PM Central (the Hobby plan adds up to 15 minutes) and sends the approved emails whose planned date has come, under the same rules as the button, plus two: nothing goes out unless the inbox was checked for replies that day, and nobody gets two emails within two days. What the owner needs to know lands in `crm_settings.auto_note`, which the CRM shows as a banner.
+
+Turning it on is one Microsoft sign-in. Unlike the button, this one is kept: a refresh token in `crm_mail_login`, which only the service key can read, with permission to send mail as that one person. It renews with each run and ends after 90 days without one. It is useless without a signed pass from this Vercel project (OIDC), so there is no app secret to store. Turning automatic sending off deletes it.
+
+In the same app registration in Entra, no administrator consent needed:
+
+1. Authentication > Add Redirect URI > **Web**: `https://tools.413solution.com/mailbox`.
+2. Certificates & secrets > Federated credentials > Add credential > Other issuer. Issuer, subject and audience must equal the `iss`, `sub` and `aud` that `api/auto-send.js` writes to the log on every run.
+
 ## Spotting replies
 
 A scheduled check outside this repository reads the 413 inbox on weekdays. It logs answers and bounces on `crm_emails` (the database rules then stop the person's remaining emails) and sets `crm_settings.replies_checked_at` once it has been through the whole inbox. The CRM's Send tab shows that time, and turns red after 72 hours without a check.
 
 ## Sending limits
 
-`Mail.today` in `assets/mail.js` holds them, for the page and for `api/send.js`, which refuses a send that breaks one. Counting from the first real email: 5 a day in week 1, 8 a day in weeks 2 and 3, then 10. Sending also pauses when 2 or more of the last 20 emails bounced, until someone presses Resume sending, which stores the number of bounces so far in `crm_settings.bounces_seen`; the next bounce after that pauses it again while 2 of the last 20 are bounces. Businesses with "(test)" in the name are left out of both.
+`Mail.today` in `assets/mail.js` holds them, for the page and for `lib/outbox.js`, which refuses a send that breaks one. Counting from the first real email: 5 a day in week 1, 8 a day in weeks 2 and 3, then 10. Sending also pauses when 2 or more of the last 20 emails bounced, until someone presses Resume sending, which stores the number of bounces so far in `crm_settings.bounces_seen`; the next bounce after that pauses it again while 2 of the last 20 are bounces. Businesses with "(test)" in the name are left out of both.
 
 ## Adding a tool
 
