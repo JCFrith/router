@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 Object.assign(process.env, { SUPABASE_URL: 'http://db.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_KEY: 'sb_secret_test', MS_TENANT_ID: 'tenant', MS_CLIENT_ID: 'client' });
 const handler = require('../api/send');
+const Mail = require('../assets/mail');
 
 const json = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status });
 // One press of Send. `o` changes the starting data or how Microsoft answers.
@@ -55,6 +56,13 @@ test('sends the finished email from the 413 mailbox and marks it sent', async ()
   assert.match(m.body.content, /Hi &lt;b&gt;,[\s\S]*logo-email\.png[\s\S]*Co \| PO Box 1[\s\S]*\/unsubscribe\/tok"/);
   assert.match(e.sent_on, /^\d{4}-\d\d-\d\d$/);
   assert.equal(m.auth, 'Bearer ms.pass');
+});
+
+test('dresses the typed signature, and leaves a body without one plain', () => {
+  const sign = 'Pat <Lee>\nPresident | Co\n555-0100\npat@co.test\nwww.co.test';
+  for (const gap of ['\n', '\n\n']) assert.match(Mail.html('Hi,\n\nRespectfully,' + gap + sign, 'Co', 'tok'),
+    /<p[^>]*>Hi,<\/p><p[^>]*><span[^>]*>Respectfully,<\/span><br><b><i[^>]*color:#0071C6">Pat &lt;Lee&gt;<\/i><\/b><br><b[^>]*color:#6B6B6B">President \| Co<\/b><br>555-0100<br><a href="mailto:pat@co\.test">pat@co\.test<\/a><br><a href="https:\/\/www\.co\.test">www\.co\.test<\/a><\/p><p[^>]*><img/);
+  for (const body of ['Hi,\n\nThanks,\nPat', 'Respectfully,\n\nPat\nPresident\n\nPS. More.', '']) assert.doesNotMatch(Mail.html(body, 'Co', 'tok'), /<b>/);
 });
 
 test('two presses at the same moment send one email', async () => {
@@ -146,7 +154,6 @@ test('keeps to the daily limit and pauses when emails bounce', async () => {
 });
 
 test('moves the later dates of that business along, on the server', async () => {
-  const Mail = require('../assets/mail');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   const plan = Mail.wday(Mail.wd(today) - 3), at = n => Mail.wday(Mail.wd(plan) + n);
   const later = [{ contact_id: 3, step: 1, planned_on: plan }, { contact_id: 3, step: 2, planned_on: at(2) }, { contact_id: 4, step: 1, planned_on: at(20) }, { contact_id: 5, step: 1, planned_on: at(-1) }];
