@@ -122,7 +122,7 @@ A scheduled check outside this repository reads the 413 inbox on weekdays. It lo
 
 ## Sending limits
 
-`Mail.today` in `assets/mail.js` holds them, for the page and for `lib/outbox.js`, which refuses a send that breaks one. Counting from the first real email: 5 a day in week 1, 8 a day in weeks 2 and 3, then 10. Sending also pauses when 2 or more of the last 20 emails bounced, until someone presses Resume sending, which stores the number of bounces so far in `crm_settings.bounces_seen`; the next bounce after that pauses it again while 2 of the last 20 are bounces. Businesses with "(test)" in the name are left out of both.
+`Mail.today` in `assets/mail.js` holds them, for the page and for `lib/outbox.js`, which refuses a send that breaks one. Counting from the first real email: 5 a day in week 1, 8 a day in weeks 2 and 3, then 10. Sending also pauses when 2 or more of the last 20 emails bounced, until someone presses Resume sending, which stores the number of bounces so far in `crm_settings.bounces_seen`; the next bounce after that pauses it again while 2 of the last 20 are bounces. Businesses with "(test)" in the name are left out of both. Their page has a button that lifts Do not email and starts the test over (`crm_restart_test`). It cannot unblock anyone at another company.
 
 ## Adding a tool
 

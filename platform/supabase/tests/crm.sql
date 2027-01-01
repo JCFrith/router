@@ -116,6 +116,29 @@ do $$ declare n int; begin
   exception when insufficient_privilege then null; end;
 end $$;
 
+-- A test company can start over. Nobody else who unsubscribed can be unblocked.
+reset role;
+insert into crm_businesses (name) values ('Zz Me (test)'), ('Zz Real');
+insert into crm_contacts (business_id, name, email, status) select id, 'Tess', case name when 'Zz Real' then 'real@x.test' else 'tess@x.test' end, 'ok' from crm_businesses where name in ('Zz Me (test)', 'Zz Real');
+insert into crm_emails (contact_id, step, subject, body, sent_on) select c.id, n, 'S', 'B', case n when 1 then date '2026-12-31' end from crm_contacts c, generate_series(1, 5) n where c.name = 'Tess';
+select crm_unsubscribe(unsub_token) from crm_contacts where name = 'Tess';
+set local role authenticated;
+do $$ declare n int; real_id bigint := (select id from crm_businesses where name = 'Zz Real'); test_id bigint := (select id from crm_businesses where name = 'Zz Me (test)'); begin
+  assert pg_temp.st('tess@x.test') = 'stopped' and pg_temp.st('real@x.test') = 'stopped', 'both unsubscribed';
+  begin perform crm_restart_test(real_id); raise 'restarted a real company' using errcode = 'P0002';
+  exception when raise_exception then null; end;
+  delete from crm_do_not_email where company = 'Zz Real';
+  get diagnostics n = row_count;
+  assert n = 0, 'a real unsubscribe cannot be removed';
+  perform crm_restart_test(test_id);
+  assert pg_temp.st('tess@x.test') = 'review' and pg_temp.stage('Zz Me (test)') = 'new' and pg_temp.st('real@x.test') = 'stopped', 'only the test company starts over';
+  assert not exists (select 1 from crm_emails e join crm_contacts c on c.id = e.contact_id where c.business_id = test_id and (sent_on is not null or reply_kind is not null or approved_at is not null or planned_on is null or extract(isodow from planned_on) > 5)), 'emails are clean and dated on weekdays';
+  -- Renaming a real company does not get around it.
+  update crm_businesses set name = 'Zz Real (test)' where id = real_id;
+  perform crm_restart_test(real_id);
+  assert pg_temp.st('real@x.test') = 'stopped', 'still blocked after a rename';
+end $$;
+
 -- Only the owner approves an email, and only the words and address they read.
 insert into crm_businesses (name) values ('Zz Approve');
 insert into crm_contacts (business_id, name, email, status) select id, 'Ava', 'ava@ok.test', 'review' from crm_businesses where name = 'Zz Approve';
